@@ -2,6 +2,7 @@
 // Created by maks on 05.02.2026.
 //
 
+#include <stdio.h>
 #include <GL/gl.h>
 #include <stdio.h>
 #include "egl.h"

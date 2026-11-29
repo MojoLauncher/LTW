@@ -13,8 +13,9 @@ add_subdirectory(glsl_optimizer)
 
 if(APPLE)
 	target_link_options(ltw PUBLIC -ffunction-sections -fdata-sections -flto -Wl,-exported_symbols_list,${CMAKE_SOURCE_DIR}/exported_symbols.txt)
-else()
+else() 
 	target_link_options(ltw PUBLIC  -Wl,--version-script=${CMAKE_SOURCE_DIR}/version.script -ffunction-sections -fdata-sections -flto -Wl,--gc-sections)
+endif()
 
 string(TIMESTAMP BUILD_DATE "%d.%m.%y")
 target_compile_definitions(ltw PRIVATE BUILD_DATE="${BUILD_DATE}")

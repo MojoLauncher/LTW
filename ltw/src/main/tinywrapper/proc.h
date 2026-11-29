@@ -13,7 +13,6 @@
 #include <threads.h>
 #else
 #define thread_local _Thread_local
-#define uint uint32_t
 #endif
 
 typedef void (*eglMustCastToProperFunctionPointerType)(void);
