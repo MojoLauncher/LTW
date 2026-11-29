@@ -20,6 +20,12 @@
 #include "libraryinternal.h"
 #include "env.h"
 
+#if defined(GIT_HASH) && defined(GIT_BRANCH)
+#define GL_VERSION_STRING "%u.%u OpenLTW git-" GIT_HASH " [" GIT_BRANCH "] (" BUILD_DATE ")"
+#else
+#define GL_VERSION_STRING "%u.%u OpenLTW local build (" BUILD_DATE ")"
+#endif
+
 static unsigned int gl_major = 3;
 static unsigned int gl_minor = 3;
 
@@ -370,8 +376,6 @@ const GLubyte* glGetStringi(GLenum name, GLuint index) {
         return (const GLubyte*)current_context->extra_extensions_array[index];
     }
 }
-
-#define GL_VERSION_STRING "%u.%u OpenLTW (Built on: " __DATE__ "/" __TIME__ ")"
 
 static char* gl_version;
 
