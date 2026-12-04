@@ -396,12 +396,14 @@ void GlslConvert::InitContext(struct gl_context* ctx, ApiTarget api, int vGlslVe
 	ctx->Const.Program[MESA_SHADER_COMPUTE].MaxCombinedUniformComponents = 1024;
 	ctx->Const.Program[MESA_SHADER_COMPUTE].MaxInputComponents = 0; /* not used */
 	ctx->Const.Program[MESA_SHADER_COMPUTE].MaxOutputComponents = 0; /* not used */
-	ctx->Const.Program[MESA_SHADER_COMPUTE].MaxAtomicBuffers = 8;
-	ctx->Const.Program[MESA_SHADER_COMPUTE].MaxAtomicCounters = 8;
-	ctx->Const.Program[MESA_SHADER_COMPUTE].MaxImageUniforms = 8;
-	ctx->Const.Program[MESA_SHADER_COMPUTE].MaxUniformBlocks = 64;
-    ctx->Const.Program[MESA_SHADER_FRAGMENT].MaxUniformBlocks = 64;
-    ctx->Const.Program[MESA_SHADER_VERTEX].MaxUniformBlocks = 64;
+
+    for (auto & stage : ctx->Const.Program) {
+        stage.MaxUniformBlocks = 64;
+        stage.MaxShaderStorageBlocks = 16;
+        stage.MaxImageUniforms = 8;
+        stage.MaxAtomicBuffers = 8;
+        stage.MaxAtomicCounters = 8;
+    }
 
 	switch (ctx->Const.GLSLVersion) {
 	case 100:
