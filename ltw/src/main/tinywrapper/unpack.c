@@ -3,6 +3,7 @@
 //
 
 #include <GL/gl.h>
+#include <stdio.h>
 #include "egl.h"
 #include "libraryinternal.h"
 #include "unpack.h"
