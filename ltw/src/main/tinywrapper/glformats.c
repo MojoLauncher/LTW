@@ -13,14 +13,12 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <android/log.h>
-
 #if defined(__aarch64__) || defined(__arm__)
 #include <arm_neon.h>
 #define ARM_NEON
 #endif
 
-#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "LTW", __VA_ARGS__)
+#define LOGI(...) printf(__VA_ARGS__)
 
 static GLint pick_depth_internalformat(GLenum* type, bool* convert) {
     switch (*type) {
