@@ -303,22 +303,22 @@ char * IR_TO_GLSL::Convert(
                        "precision %1$s samplerCubeShadow;\n"
                        "precision %2$s sampler2DShadow;\n"
                        "precision %2$s sampler2DArray;\n"
-                       "precision %2$s sampler2DArrayShadow;\n", "lowp", sampler2d_precision);
-            res.append("precision %1$s isampler2D;\n"
-                       "precision %1$s isampler3D;\n"
-                       "precision %1$s isamplerCube;\n"
-                       "precision %1$s isampler2DArray;\n"
-                       "precision %1$s usampler2D;\n"
-                       "precision %1$s usampler3D;\n"
-                       "precision %1$s usamplerCube;\n"
-                       "precision %1$s usampler2DArray;\n", "highp");
+                       "precision %2$s sampler2DArrayShadow;\n",
+					   "precision %3$s isampler2D;\n"
+                       "precision %3$s isampler3D;\n"
+                       "precision %3$s isamplerCube;\n"
+                       "precision %3$s isampler2DArray;\n"
+                       "precision %3$s usampler2D;\n"
+                       "precision %3$s usampler3D;\n"
+                       "precision %3$s usamplerCube;\n"
+                       "precision %3$s usampler2DArray;\n", "lowp", sampler2d_precision, "highp");
             if(uses_buffer_sampler) {
                 res.append("precision %1$s samplerBuffer;\n"
-                           "precision %1$s isamplerBuffer;\n"
-                           "precision %1$s usamplerBuffer;\n"
+                           "precision %2$s isamplerBuffer;\n"
+                           "precision %2$s usamplerBuffer;\n"
                            "precision %1$s imageBuffer;\n"
-                           "precision %1$s iimageBuffer;\n"
-                           "precision %1$s uimageBuffer;\n", "highp");
+                           "precision %2$s iimageBuffer;\n"
+                           "precision %2$s uimageBuffer;\n", "lowp", "highp");
             }
         }
 
