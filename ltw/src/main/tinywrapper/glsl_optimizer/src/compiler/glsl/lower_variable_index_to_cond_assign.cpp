@@ -297,7 +297,7 @@ public:
           * layout qualifier in TCS.
           */
          if ((stage == MESA_SHADER_TESS_CTRL ||
-              stage == MESA_SHADER_TESS_EVAL) && !var->data.patch)
+              stage == MESA_SHADER_TESS_EVAL) && !var->data.patch || var->is_interface_instance())
             return false;
          return this->lower_inputs;
 
@@ -305,7 +305,7 @@ public:
          /* TCS non-patch outputs can only be indexed with "gl_InvocationID".
           * Other expressions are not allowed.
           */
-         if (stage == MESA_SHADER_TESS_CTRL && !var->data.patch)
+         if (stage == MESA_SHADER_TESS_CTRL && !var->data.patch || var->is_interface_instance())
             return false;
          return this->lower_temps;
 

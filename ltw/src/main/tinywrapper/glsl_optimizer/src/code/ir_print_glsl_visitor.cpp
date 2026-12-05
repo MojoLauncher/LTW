@@ -11,6 +11,7 @@
 #include "../compiler/glsl/ast.h"
 
 const char* const precision[] = { "", "highp ", "mediump ", "lowp " };
+const char* const interp[] = { "", "smooth ", "flat ", "noperspective ", "EXPLICIT ", "COLOR " };
 
 struct ga_entry : public exec_node
 {
@@ -696,6 +697,12 @@ IR_TO_GLSL::visit(ir_variable* ir)
         return;
     }
 
+    // Should we also visit uniform and buffer interface blocks?
+    if(ir->is_interface_instance() && ir->get_interface_type() && (ir->data.mode == ir_var_shader_in || ir->data.mode == ir_var_shader_out)) {
+        visit_interface_block(ir);
+        return;
+    }
+
     if(!ir->data.explicit_location && ir->data.mode == ir_var_shader_out && this->state->stage == MESA_SHADER_FRAGMENT) {
         generated_source.append("/* LTW INSERT LOCATION ");
         print_var_name(ir);
@@ -766,7 +773,6 @@ IR_TO_GLSL::visit(ir_variable* ir)
 		{ "", "uniform ", "shader_storage", "shared ", "attribute ", "varying ", "in ", "out ", "inout ", "const_in ", "sys ", "" },
 		{ "", "uniform ", "shader_storage", "shared ", "varying ",   "out ",     "in ", "out ", "inout ", "const_in ", "sys ", "" }
 	};
-	const char* const interp[] = { "", "smooth ", "flat ", "noperspective ", "EXPLICIT ", "COLOR " };
 	STATIC_ASSERT(ARRAY_SIZE(interp) == INTERP_MODE_COUNT);
 
     // Qualcomm blob ignores image precision, but who cares about it?
@@ -2434,6 +2440,38 @@ void IR_TO_GLSL::visit_uniform_block(ir_variable *ir) {
 	{
 		generated_source.append( " %s", ir->name );
 	}
+}
+
+void IR_TO_GLSL::visit_interface_block(ir_variable *var) {
+    const glsl_type* itype = var->get_interface_type();
+    const char* storage = var->data.mode == ir_var_shader_in ? "in" : "out";
+    if(var->data.explicit_location || var->data.stream) {
+        generated_source.append("layout(");
+        if(var->data.explicit_location) {
+            const int location = var->data.location - get_binding_base(var->data);
+            generated_source.append("location=%i", location);
+        }
+        if(var->data.stream) generated_source.append("%sstream=%u", var->data.explicit_location ? "," : "", var->data.stream);
+        generated_source.append(")");
+    }
+    if(var->data.invariant) generated_source.append("invariant" );
+
+    generated_source.append("%s %s {\n", storage, itype->name);
+
+    for(unsigned int i = 0; i < itype->length; i++) {
+        const glsl_struct_field& field = itype->fields.structure[i];
+        generated_source.append(" %s%s%s%s%s ", interp[field.interpolation],
+                                field.centroid ? "centroid " : "",
+                                field.sample ? "sample " : "",
+                                field.patch ? "patch " : "",
+                                precision[field.precision]);
+        print_type(generated_source, field.type, false);
+        generated_source.append(" %s", field.name);
+        print_type_post(generated_source, field.type, false);
+        generated_source.append(";\n");
+    }
+    generated_source.append("} %s", var->name);
+    print_type_post(generated_source, var->type, false);
 }
 
 void IR_TO_GLSL::print_function_header(ir_function_signature *sig) {
