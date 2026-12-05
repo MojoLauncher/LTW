@@ -1,7 +1,59 @@
-## Large Thin Wrapper
+# Large Thin Wrapper
 A thin OpenGL core-to-OpenGL ES wrapper, primarily intended for running Minecraft.
 
-# Building
+## Building
+
+### Android
+
 `./gradlew :ltw:assembleRelease`
 
 After completion, an AAR with native libraries will be available in `ltw/build/outputs/aar/ltw-release.aar`
+
+### Linux
+
+`cd ltw/src/main/tinywrapper`  
+`cmake -S . -B build`
+`cmake --build build`
+
+`libltw.so` will be available in the `build` directory.
+
+### macOS/iOS
+
+Not supported yet fully. See the `feat/darwin` branch.
+
+### Windows
+
+Unsupported and no plans for now, though, it's possible in theory.
+
+## Usage
+
+LTW wraps the system (or user-specified, see the `LIBGL_EGL` env variable) EGL library and intercepts `eglGetProcAddress`. The application must use this function provider to resolve OpenGL functions.  
+In this case you can just load `libltw.so` instead of `libEGL.so`.
+
+LTW does not support context wrapping yet, so you must create an OpenGL ES context. Then it's possible to use Core profile functions as usual.
+
+GLX or WGL are not supported.
+
+#### Environment variables
+
+LTW has few environment variables to control the behaviour:
+
+* `LIBGL_EGL` - Allows specifying EGL library to use. For e.g. `LIBGL_EGL=libEGL_angle.so` allows using ANGLE instead of the system driver given it's present in the linker path.
+* `LIBGL_NOERROR` - Silences glGetError(). This makes possible to workaround some errors coming from the non-conformant OpenGL implementation. Off by default
+* `LTW_DEBUG` - Enables OpenGL debug output. Off by default.
+* `MESA_GL_VERSION_OVERRIDE` - overrides exposed OpenGL version (3.3 by default). Does not automatically give higher API functions, but allows to bypass some trivial checks. Has the same variable name as Mesa to simplify things.
+* `LTW_COHERENT_DYNAMIC_STORAGE` - Forces dynamic storage buffers to be coherent. On by default.
+* `LTW_NEVER_FLUSH_BUFFERS` - Forces skipping explicit buffer flushes. On by default.
+* `LTW_HIDE_BUFFER_STORAGE` - Hides the `GL_ARB_buffer_storage` extension. Off by default.
+* `LTW_ENABLE_TIMER_QUERY` - enables fake timer queries if the host does not support `GL_EXT_disjoint_timer_query`. Off by default.
+* `LTW_SHADERCONV_CHECKNAN` - Forces `glsl_optimizer` to print NaN checks in converted shaders. This may fix issues with some shaderpacks with the cost of worse performance. Off by default.
+
+### Linux/macOS/iOS
+
+One needs to patch SDL/GLFW (for now) to force GLES context, resolve all EGL functions through `eglGetProcAddress` and load LTW library instead of the system EGL. This isn't difficult, however, no instructions will be provided for now.
+
+### Android
+
+Use any MC Android launcher using `pojavexec` or MojoLauncher that has LTW built-in.  
+
+Keep note LTW is intended for MojoLauncher usage and may not behave well in other environments. No support will be provided in this case unless really needed.
