@@ -102,6 +102,7 @@ public:
    virtual void visit(ir_end_primitive *);
    virtual void visit(ir_barrier *);
    void visit_uniform_block(ir_variable* var);
+   void visit_interface_block(ir_variable* var);
 
 public:
 	int mode = 1;
