@@ -303,7 +303,7 @@ char * IR_TO_GLSL::Convert(
                        "precision %1$s samplerCubeShadow;\n"
                        "precision %2$s sampler2DShadow;\n"
                        "precision %2$s sampler2DArray;\n"
-                       "precision %2$s sampler2DArrayShadow;\n",
+                       "precision %2$s sampler2DArrayShadow;\n"
 					   "precision %3$s isampler2D;\n"
                        "precision %3$s isampler3D;\n"
                        "precision %3$s isamplerCube;\n"
