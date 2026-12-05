@@ -369,25 +369,10 @@ static void convert_##INTYPE##_##INCHANNELS##_to_##OUTTYPE##_##OUTCHANNELS(GLuin
     } \
 }                                                                 \
 
-// make cpu converter variant always available
-#define convert_GLubyte_4_to_GLubyte_4 convert_GLubyte_4_to_GLubyte_4_cpu
-CONVERT(GLubyte, GLubyte, 4, 4, {
-    outrow[outbase + 0] = inrow[inbase + swizzle[0]];
-    outrow[outbase + 1] = inrow[inbase + swizzle[1]];
-    outrow[outbase + 2] = inrow[inbase + swizzle[2]];
-    outrow[outbase + 3] = inrow[inbase + swizzle[3]];
-})
-#undef convert_GLubyte_4_to_GLubyte_4
-
 #ifdef ARM_NEON
 void
-convert_GLubyte_4_to_GLubyte_4(GLuint unpack_row_length, GLuint height, const GLubyte *in,
+convert_GLubyte_4_to_GLubyte_4_neon(GLuint unpack_row_length, GLuint height, const GLubyte *in,
                                GLubyte *out, GLuint outw, const unsigned char swizzle[4]) {
-    // Our SIMD converter doesn't handle odd image extents well. So, using the scalar converter here
-    if(unpack_row_length & 1) {
-        convert_GLubyte_4_to_GLubyte_4_cpu(unpack_row_length, height, in, out, outw, swizzle);
-        return;
-    }
     GLint s = sizeof(GLubyte);
     GLint a = current_context->unpack.alignment;
     GLuint k;
@@ -413,8 +398,15 @@ convert_GLubyte_4_to_GLubyte_4(GLuint unpack_row_length, GLuint height, const GL
     }
 }
 #else
-#define convert_GLubyte_4_to_GLubyte_4 convert_GLubyte_4_to_GLubyte_4_cpu
+#define convert_GLubyte_4_to_GLubyte_4_neon convert_GLubyte_4_to_GLubyte_4
 #endif
+
+CONVERT(GLubyte, GLubyte, 4, 4, {
+    outrow[outbase + 0] = inrow[inbase + swizzle[0]];
+    outrow[outbase + 1] = inrow[inbase + swizzle[1]];
+    outrow[outbase + 2] = inrow[inbase + swizzle[2]];
+    outrow[outbase + 3] = inrow[inbase + swizzle[3]];
+})
 
 CONVERT(GLubyte, GLubyte, 3, 4, {
     outrow[outbase + 0] = inrow[inbase + 0];
@@ -507,7 +499,11 @@ INTERNAL void convert_texture2d(GLenum type, GLenum format, GLuint width, GLuint
                     convert_GLubyte_3_to_GLubyte_4(unpack_row_length, height, data, *outdata, width, swizzle);
                     break;
                 case 4:
-                    convert_GLubyte_4_to_GLubyte_4(unpack_row_length, height, data, *outdata, width, swizzle);
+                    // SIMD converter requires unpack length to be even. For odd extents we'll always use the scalar converter
+                    if(unpack_row_length & 1)
+                        convert_GLubyte_4_to_GLubyte_4(unpack_row_length, height, data, *outdata, width, swizzle);
+                    else
+                        convert_GLubyte_4_to_GLubyte_4_neon(unpack_row_length, height, data, *outdata, width, swizzle);
                     break;
                 default:
                     goto undefined;
