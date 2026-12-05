@@ -10,10 +10,11 @@ A thin OpenGL core-to-OpenGL ES wrapper, primarily intended for running Minecraf
 After completion, an AAR with native libraries will be available in `ltw/build/outputs/aar/ltw-release.aar`
 
 ### Linux
-
-`cd ltw/src/main/tinywrapper`  
-`cmake -S . -B build`
-`cmake --build build`
+```
+cd ltw/src/main/tinywrapper
+cmake -S . -B build
+cmake --build build
+```
 
 `libltw.so` will be available in the `build` directory.
 
