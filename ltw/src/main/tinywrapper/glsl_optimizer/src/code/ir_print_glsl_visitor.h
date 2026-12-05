@@ -119,6 +119,7 @@ public:
 	bool previous_skipped = false;
 	int uses_texlod_impl = 0; // 3 bits per tex_dimension, bit set for each precision if any texture sampler needs the GLES2 lod workaround.
 	int uses_texlodproj_impl = 0; // 3 bits per tex_dimension, bit set for each precision if any texture sampler needs the GLES2 lod workaround.
+    int get_binding_base(const ir_variable::ir_variable_data &data) const;
 };
 
 #endif /* IR_PRINT_GLSL_VISITOR_H */

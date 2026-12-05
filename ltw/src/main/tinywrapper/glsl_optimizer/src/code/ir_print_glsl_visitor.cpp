@@ -644,7 +644,7 @@ void IR_TO_GLSL::print_generic_layout_block(ir_variable* ir) {
         SEPARATE generated_source.append("binding=%i", data.binding);
     }
     if(data.explicit_location) {
-        const int binding_base = (this->state->stage == MESA_SHADER_VERTEX ? (int)VERT_ATTRIB_GENERIC0 : (int)FRAG_RESULT_DATA0);
+        int binding_base = get_binding_base(data);
         const int location = data.location - binding_base;
         SEPARATE generated_source.append("location=%i", location);
     }
@@ -664,6 +664,15 @@ void IR_TO_GLSL::print_generic_layout_block(ir_variable* ir) {
     }
     generated_source.append(") ");
 #undef SEPARATE
+}
+
+int IR_TO_GLSL::get_binding_base(const ir_variable::ir_variable_data &data) const {
+    if(data.mode == ir_var_uniform) return 0;
+    switch(this->state->stage) {
+        case MESA_SHADER_VERTEX: return data.mode == ir_var_shader_in ? VERT_ATTRIB_GENERIC0 : VARYING_SLOT_VAR0;
+        case MESA_SHADER_FRAGMENT: return data.mode == ir_var_shader_out ? FRAG_RESULT_DATA0 : VARYING_SLOT_VAR0;
+        default: return data.patch ? VARYING_SLOT_PATCH0 : VARYING_SLOT_VAR0;
+    }
 }
 
 void
