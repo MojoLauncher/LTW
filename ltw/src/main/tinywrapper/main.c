@@ -592,8 +592,8 @@ void glClearTexImageARB(GLuint texture, GLint level, GLenum format, GLenum type,
 
 // TODO: implement this
 static bool user_warned = false;
-void glClearTexSubImage(uint texture, int level,
-                      int xoffset, int yoffset, int zoffset,
+void glClearTexSubImage(GLuint texture, GLint level,
+                      GLint xoffset, GLint yoffset, GLint zoffset,
                       GLsizei width, GLsizei height, GLsizei depth,
                       GLenum format, GLenum type,
                       const void * data) {
@@ -608,8 +608,8 @@ void glClearTexSubImage(uint texture, int level,
     }
 }
 
-void glClearTexSubImageARB(uint texture, int level,
-                        int xoffset, int yoffset, int zoffset,
+void glClearTexSubImageARB(GLuint texture, GLint level,
+                        GLint xoffset, GLint yoffset, GLint zoffset,
                         GLsizei width, GLsizei height, GLsizei depth,
                         GLenum format, GLenum type,
                         const void * data) {

@@ -6,12 +6,16 @@ set(CMAKE_CXX_STANDARD 17)
 find_package(Git QUIET)
 
 add_library(ltw SHARED basevertex.c blending.c egl.c framebuffer.c env.c glformats.c license_notice.c main.c multidraw.c of_buffer_copier.c proc.c query.c shader_wrapper.c string_utils.c stubs.c unpack.c vertexattrib.c)
-include_directories("${CMAKE_SOURCE_DIR}")
+include_directories("${CMAKE_SOURCE_DIR}" "EGL" "GLES3" "GL" "KHR")
 add_subdirectory(unordered_map)
 add_subdirectory(vgpu_shaderconv)
 add_subdirectory(glsl_optimizer)
 
-target_link_options(ltw PUBLIC  -Wl,--version-script=${CMAKE_SOURCE_DIR}/version.script -ffunction-sections -fdata-sections -flto -Wl,--gc-sections)
+if(APPLE)
+	target_link_options(ltw PUBLIC -ffunction-sections -fdata-sections -flto -Wl,-exported_symbols_list,${CMAKE_SOURCE_DIR}/exported_symbols.txt)
+else() 
+	target_link_options(ltw PUBLIC  -Wl,--version-script=${CMAKE_SOURCE_DIR}/version.script -ffunction-sections -fdata-sections -flto -Wl,--gc-sections)
+endif()
 
 string(TIMESTAMP BUILD_DATE "%d.%m.%y")
 target_compile_definitions(ltw PRIVATE BUILD_DATE="${BUILD_DATE}")
