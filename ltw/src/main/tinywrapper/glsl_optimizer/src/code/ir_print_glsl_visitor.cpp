@@ -9,6 +9,7 @@
 #include "../util/hash_table.h"
 #include "../util/u_string.h"
 #include "../compiler/glsl/ast.h"
+#include "../compiler/glsl/builtin_functions.h"
 
 const char* const precision[] = { "", "highp ", "mediump ", "lowp " };
 const char* const interp[] = { "", "smooth ", "flat ", "noperspective ", "EXPLICIT ", "COLOR " };
@@ -491,6 +492,15 @@ IR_TO_GLSL::print_var_name(ir_variable* v)
 	hash_entry* entry = _mesa_hash_table_search(global->var_hash, v);
     long id;
 
+	// prevent uniform var colliding with builtin names
+	// 512*sizeof(char) is enough for everyone!
+    char new_name[512];
+	const char* vname = v->name;
+	if(vname && v->data.mode == ir_var_uniform && !is_gl_identifier(vname) &&
+			_mesa_glsl_has_builtin_function(const_cast<_mesa_glsl_parse_state*>(this->state), vname)) {
+		snprintf(new_name, sizeof(new_name), "ltw_%s", vname);
+		vname = new_name;
+	}
 
 	if (entry)
 	{
@@ -505,11 +515,11 @@ IR_TO_GLSL::print_var_name(ir_variable* v)
 			if (v->data.mode == ir_var_temporary)
 				generated_source.append("tmpvar_%d", (int)id);
 			else
-				generated_source.append("%sB_%d", v->name, (int)id);
+				generated_source.append("%sB_%d", vname, (int)id);
 		}
 		else
 		{
-			generated_source.append("%s", v->name);
+			generated_source.append("%s", vname);
 		}
 	}
 	else
@@ -520,7 +530,7 @@ IR_TO_GLSL::print_var_name(ir_variable* v)
             generated_source.append("tmpvar_%d", (int)id);
         }
         else
-		    generated_source.append("%s", v->name);
+		    generated_source.append("%s", vname);
 	}
 }
 

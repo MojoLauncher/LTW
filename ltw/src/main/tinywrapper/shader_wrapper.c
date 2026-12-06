@@ -198,10 +198,24 @@ void glShaderSource(GLuint shader, GLsizei count, const GLchar *const*string, co
         printf("LTWShdrWp: failed to convert&optimize shader %u, skipping\n", shader);
         goto end;
     } else {
-        //printf("\n\n\nShader Result\n%s\n\n\n", new_source);
+       // printf("\n\n\nShader Result\n%s\n\n\n", new_source);
         shader_info->source = new_source;
     }
     es3_functions.glShaderSource(shader, 1, &shader_info->source, 0);
     end:
     free(target_string);
+}
+
+GLint glGetUniformLocation(GLuint program, const GLchar* name) {
+    if(!current_context || !name) return -1;
+    GLint location = es3_functions.glGetUniformLocation(program, name);
+    if(location != -1) return location;
+    // If we couldn't find a uniform we might have hit the renamed variable name. Let's check
+    char new_name[512];
+    snprintf(new_name, sizeof(new_name), "ltw_%s", name);
+    return es3_functions.glGetUniformLocation(program, new_name);
+}
+
+GLint glGetUniformLocationARB(GLuint program, const GLchar* name) {
+    return glGetUniformLocation(program, name);
 }
