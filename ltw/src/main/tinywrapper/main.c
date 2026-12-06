@@ -573,6 +573,8 @@ void glClearTexImage(GLuint texture,
                      GLenum type,
                      const void * data) {
     if(!current_context) return;
+    static const GLint zero_clear_color[4] = { 0, 0, 0, 0 };
+    if(!data) data = zero_clear_color;
     if(current_context->clear_texture) {
         es3_functions.glClearTexImageEXT(texture, level, format, type, data);
         return;
@@ -591,20 +593,21 @@ void glClearTexImageARB(GLuint texture, GLint level, GLenum format, GLenum type,
 }
 
 // TODO: implement this
-static bool user_warned = false;
 void glClearTexSubImage(uint texture, int level,
                       int xoffset, int yoffset, int zoffset,
                       GLsizei width, GLsizei height, GLsizei depth,
                       GLenum format, GLenum type,
                       const void * data) {
+    static const GLint zero_clear_color[4] = { 0, 0, 0, 0 };
+    if(!data) data = zero_clear_color;
     if(current_context && current_context->clear_texture) {
         es3_functions.glClearTexSubImageEXT(texture, level, xoffset, yoffset, zoffset, width, height, depth, format, type, data);
         return;
     }
+    static bool user_warned = false;
     if(!user_warned) {
         printf("LTW: glClearTexSubImage emulation is currently not supported\n");
         user_warned = true;
-
     }
 }
 
