@@ -10,9 +10,76 @@
 #include "../util/u_string.h"
 #include "../compiler/glsl/ast.h"
 #include "../compiler/glsl/builtin_functions.h"
+#include "../compiler/glsl/ir_hierarchical_visitor.h"
 
 const char* const precision[] = { "", "highp ", "mediump ", "lowp " };
 const char* const interp[] = { "", "smooth ", "flat ", "noperspective ", "EXPLICIT ", "COLOR " };
+
+enum {
+	IMAGE_ACCESS_READ = 1u << 0,
+	IMAGE_ACCESS_WRITE = 1u << 1
+};
+
+// Get image access flag based on intrinsics
+static unsigned get_image_intrinsics_access(ir_intrinsic_id id) {
+	switch(id) {
+		case ir_intrinsic_image_load:
+		case ir_intrinsic_image_sparse_load:
+		case ir_intrinsic_image_size:
+		case ir_intrinsic_image_samples:
+			return IMAGE_ACCESS_READ;
+		case ir_intrinsic_image_store:
+			return IMAGE_ACCESS_WRITE;
+		case ir_intrinsic_image_atomic_add:
+		case ir_intrinsic_image_atomic_and:
+		case ir_intrinsic_image_atomic_or:
+		case ir_intrinsic_image_atomic_xor:
+		case ir_intrinsic_image_atomic_min:
+		case ir_intrinsic_image_atomic_max:
+		case ir_intrinsic_image_atomic_exchange:
+		case ir_intrinsic_image_atomic_comp_swap:
+		case ir_intrinsic_image_atomic_inc_wrap:
+		case ir_intrinsic_image_atomic_dec_wrap:
+			return IMAGE_ACCESS_READ | IMAGE_ACCESS_WRITE;
+		default: return 0;
+		// We can probably handle more intrinsics? Is it really needed?
+	}
+}
+
+static inline unsigned get_image_access_flags(hash_table* table, ir_variable* v) {
+	hash_entry* entry = _mesa_hash_table_search(table, v);
+	return entry ? (unsigned)(uintptr_t)entry->data : 0;
+}
+
+static inline pipe_format r32_image_format(const glsl_type* type){
+	switch(type->sampled_type) {
+		case GLSL_TYPE_FLOAT: return PIPE_FORMAT_R32_FLOAT;
+		case GLSL_TYPE_INT: return PIPE_FORMAT_R32_SINT;
+		case GLSL_TYPE_UINT: return PIPE_FORMAT_R32_UINT;
+		default: return PIPE_FORMAT_NONE;
+	}
+}
+
+static inline bool is_r32_format(pipe_format f) {
+	return f == PIPE_FORMAT_R32_SINT || f == PIPE_FORMAT_R32_UINT || f == PIPE_FORMAT_R32_FLOAT;
+}
+
+// Absolute hell on earth
+class image_access_visitor : public ir_hierarchical_visitor {
+private:
+	hash_table* table;
+public:
+	image_access_visitor(hash_table* table) : table(table) {};
+	ir_visitor_status visit_enter(ir_call* call) override {
+		if(!call || !call->callee) return visit_continue;
+		unsigned access = get_image_intrinsics_access(call->callee->intrinsic_id);
+		if(!access) return visit_continue;
+		ir_rvalue* r_param = call->actual_parameters.is_empty() ? nullptr : static_cast<ir_rvalue*>(call->actual_parameters.get_head());
+		ir_variable* v = r_param ? r_param->variable_referenced() : nullptr;
+		if(v) _mesa_hash_table_insert(table, v, (void*)(uintptr_t)(get_image_access_flags(table, v) | access));
+		return visit_continue;
+	}
+};
 
 struct ga_entry : public exec_node
 {
@@ -30,11 +97,13 @@ IR_TO_GLSL::global_print_tracker::global_print_tracker()
 	var_counter = 0;
 	var_hash = _mesa_pointer_hash_table_create(NULL);
 	main_function_done = false;
+	image_access = _mesa_pointer_hash_table_create(NULL); // or we can use mem_ctx
 }
 
 IR_TO_GLSL::global_print_tracker::~global_print_tracker()
 {
 	_mesa_hash_table_destroy(var_hash, NULL);
+	_mesa_hash_table_destroy(image_access, NULL);
 	ralloc_free(mem_ctx);
 }
 
@@ -360,6 +429,10 @@ char * IR_TO_GLSL::Convert(
 
 	global_print_tracker global;
     global.enable_nan_check = shader_nan_check;
+	// Analyze current instructions for image qualifiers
+	// TODO: do only if ESSL?
+	image_access_visitor visitor(global.image_access);
+	visitor.run(instructions);
 	int uses_texlod_impl = 0;
 	int uses_texlodproj_impl = 0;
 
@@ -630,16 +703,26 @@ static const char* image_load_store_format(pipe_format format) {
 }
 void IR_TO_GLSL::print_generic_layout_block(ir_variable* ir) {
     auto &data = ir->data;
-    // Maybe pick better formats? Not sure yet
-    if (data.image_format == 0 && ir->type->is_image()) {
-        switch(ir->type->sampled_type){
-            case GLSL_TYPE_FLOAT: data.image_format = PIPE_FORMAT_R32_FLOAT; break;
-            case GLSL_TYPE_INT: data.image_format = PIPE_FORMAT_R32_SINT; break;
-            case GLSL_TYPE_UINT: data.image_format = PIPE_FORMAT_R32_UINT; break;
-            default: return;
-        }
-    }
-    bool should_print = data.binding || data.explicit_location || data.explicit_component || data.image_format || ir->type->is_image();
+	const glsl_type* type = ir->type->without_array();
+	const bool is_image = type->is_image();
+	if(!data.image_format && is_image) {
+		data.image_format = r32_image_format(type);
+		if(data.image_format == PIPE_FORMAT_NONE) {
+			printf("LTW: unknown pipe format for glsl type %s\n", type->name);
+			return;
+		}
+	}
+	if(is_image && !data.memory_read_only && !data.memory_write_only && !is_r32_format(data.image_format)) {
+		unsigned access = get_image_access_flags(global->image_access, ir);
+		switch(access) {
+			case IMAGE_ACCESS_READ: data.memory_read_only = true; break;
+			case IMAGE_ACCESS_WRITE: data.memory_write_only = true; break;
+			// Forcing r32 format here. This won't until we handle the changed format and I'm not going to do that
+			// however, it makes emitted ESSL valid at least...
+			default: data.image_format = r32_image_format(type);
+		}
+	}
+    bool should_print = data.binding || data.explicit_location || data.explicit_component || data.image_format || is_image;
     if(!should_print) return;
     bool packed_stream = data.stream & (1u << 31);
     if(packed_stream) {
@@ -786,7 +869,7 @@ IR_TO_GLSL::visit(ir_variable* ir)
 	STATIC_ASSERT(ARRAY_SIZE(interp) == INTERP_MODE_COUNT);
 
     // Qualcomm blob ignores image precision, but who cares about it?
-    if(ir->type->is_image() && ir->data.precision == GLSL_PRECISION_NONE)
+    if(ir->type->without_array() && ir->type->is_image() && ir->data.precision == GLSL_PRECISION_NONE)
         ir->data.precision = GLSL_PRECISION_MEDIUM; // maybe try highp/lowp...
 
 	generated_source.append("%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s",cent, bindless, bound,memory_read_only, memory_write_only,
