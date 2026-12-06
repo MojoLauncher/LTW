@@ -18,8 +18,6 @@
 #define ARM_NEON
 #endif
 
-#define LOGI(...) printf(__VA_ARGS__)
-
 static GLint pick_depth_internalformat(GLenum* type, bool* convert) {
     switch (*type) {
         case GL_UNSIGNED_SHORT:
@@ -426,7 +424,7 @@ static inline void reverse_swizzle(unsigned char swizzle[4]) {
 /* Note: this method always assumes RGBA output order */
 INTERNAL void convert_texture2d(GLenum type, GLenum format, GLuint width, GLuint height, GLvoid const* data, GLenum outtype, GLenum outformat, GLvoid** outdata) {
     if((!is_type_basic(type) && !is_rgba8_special(format, type)) || !is_type_basic(outtype)) {
-        LOGI("conversion between non-basic types %x and %x", type, outtype);
+        printf("LTW: conversion between non-basic types %x and %x\n", type, outtype);
         return;
     }
     unsigned int color_channels_in = num_color_channels(format);
@@ -515,7 +513,7 @@ INTERNAL void convert_texture2d(GLenum type, GLenum format, GLuint width, GLuint
     undefined:
     free(*outdata);
     *outdata = NULL;
-    LOGI("undefined conversion between types %x[%i] and %x[%i]", type, color_channels_in, outtype, color_channels_out);
+    printf("LTW: undefined conversion between types %x[%i] and %x[%i]\n", type, color_channels_in, outtype, color_channels_out);
 }
 
 
