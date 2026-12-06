@@ -332,6 +332,12 @@ char * IR_TO_GLSL::Convert(
             if(ir->ir_type != ir_type_variable) continue;
             auto* var = (ir_variable*)ir;
 
+            // prevent uniform var colliding with builtin names
+            if(var->name && var->data.mode == ir_var_uniform && !is_gl_identifier(var->name) &&
+               _mesa_glsl_has_builtin_function(const_cast<_mesa_glsl_parse_state*>(state), var->name)) {
+                var->name = ralloc_asprintf(ralloc_parent(var), "ltw_%s", var->name);
+            }
+
             const char* type = var->type->name;
             if(type != nullptr) {
                 // Check for buffer texture samplers. Need to enable (and/or set precision) for them
@@ -565,16 +571,6 @@ IR_TO_GLSL::print_var_name(ir_variable* v)
 	hash_entry* entry = _mesa_hash_table_search(global->var_hash, v);
     long id;
 
-	// prevent uniform var colliding with builtin names
-	// 512*sizeof(char) is enough for everyone!
-    char new_name[512];
-	const char* vname = v->name;
-	if(vname && v->data.mode == ir_var_uniform && !is_gl_identifier(vname) &&
-			_mesa_glsl_has_builtin_function(const_cast<_mesa_glsl_parse_state*>(this->state), vname)) {
-		snprintf(new_name, sizeof(new_name), "ltw_%s", vname);
-		vname = new_name;
-	}
-
 	if (entry)
 	{
         id = (long)entry->data;
@@ -588,11 +584,11 @@ IR_TO_GLSL::print_var_name(ir_variable* v)
 			if (v->data.mode == ir_var_temporary)
 				generated_source.append("tmpvar_%d", (int)id);
 			else
-				generated_source.append("%sB_%d", vname, (int)id);
+				generated_source.append("%sB_%d", v->name, (int)id);
 		}
 		else
 		{
-			generated_source.append("%s", vname);
+			generated_source.append("%s", v->name);
 		}
 	}
 	else
@@ -603,7 +599,7 @@ IR_TO_GLSL::print_var_name(ir_variable* v)
             generated_source.append("tmpvar_%d", (int)id);
         }
         else
-		    generated_source.append("%s", vname);
+		    generated_source.append("%s", v->name);
 	}
 }
 
