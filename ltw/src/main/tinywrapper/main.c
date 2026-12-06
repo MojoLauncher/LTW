@@ -222,6 +222,39 @@ void glTexImage2D(GLenum target, GLint level, GLint internalformat, GLsizei widt
     }
 }
 
+// This is dumb but might be enough for our usecases
+void glTexImage3D(GLenum target,
+                  GLint level,
+                  GLint internalformat,
+                  GLsizei width,
+                  GLsizei height,
+                  GLsizei depth,
+                  GLint border,
+                  GLenum format,
+                  GLenum type,
+                  const GLvoid *data) {
+    if (!current_context) return;
+    apply_unpack_state_to_hw(&current_context->unpack);
+    es3_functions.glTexImage3D(target, level, internalformat, width, height, depth, border, format,
+                               type, data);
+}
+
+void glTexSubImage3D(GLenum target,
+                     GLint level,
+                     GLint xoffset,
+                     GLint yoffset,
+                     GLint zoffset,
+                     GLsizei width,
+                     GLsizei height,
+                     GLsizei depth,
+                     GLenum format,
+                     GLenum type,
+                     const void * data) {
+    if(!current_context) return;
+    apply_unpack_state_to_hw(&current_context->unpack);
+    es3_functions.glTexSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, type, data);
+}
+
 INTERNAL bool filter_params_integer(GLenum target, GLenum pname, GLint param) {
     return true;
 }
