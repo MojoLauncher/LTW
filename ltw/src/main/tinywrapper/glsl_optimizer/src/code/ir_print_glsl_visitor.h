@@ -49,6 +49,7 @@ public:
 		void* mem_ctx;
 		bool	main_function_done;
         bool enable_nan_check;
+		hash_table* image_access;
 	};
 
 public:
