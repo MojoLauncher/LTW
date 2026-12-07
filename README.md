@@ -9,6 +9,19 @@ A thin OpenGL core-to-OpenGL ES wrapper, primarily intended for running Minecraf
 
 After completion, an AAR with native libraries will be available in `ltw/build/outputs/aar/ltw-release.aar`
 
+An installable test APK (demo app) can be built with `./gradlew :wrapper:assembleRelease`.
+
+#### Release signing (CI)
+
+The `Build LTW APK` workflow signs with the debug key by default. To sign with
+your own key, add these repository secrets; the keystore never leaves secrets
+storage:
+
+* `LTW_KEYSTORE_BASE64` - your keystore, base64-encoded (`base64 -w0 keystore.jks`)
+* `LTW_KEYSTORE_PASSWORD` - keystore password
+* `LTW_KEY_ALIAS` - key alias
+* `LTW_KEY_PASSWORD` - key password (optional, falls back to the keystore password)
+
 ### Linux
 ```
 cd ltw/src/main/tinywrapper

@@ -2,6 +2,11 @@ plugins {
     id 'com.android.application'
 }
 
+def ltwKeystorePath = System.getenv("LTW_KEYSTORE")
+def ltwKeystorePassword = System.getenv("LTW_KEYSTORE_PASSWORD")
+def ltwKeyAlias = System.getenv("LTW_KEY_ALIAS")
+def ltwKeyPassword = System.getenv("LTW_KEY_PASSWORD")
+
 android {
     namespace 'git.artdeell.gl4eswrapper'
     compileSdk 33
@@ -14,11 +19,22 @@ android {
         versionName "1.0"
     }
 
+    signingConfigs {
+        release {
+            if (ltwKeystorePath != null) {
+                storeFile file(ltwKeystorePath)
+                storePassword ltwKeystorePassword
+                keyAlias ltwKeyAlias
+                keyPassword ltwKeyPassword != null ? ltwKeyPassword : ltwKeystorePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.debug
+            signingConfig ltwKeystorePath != null ? signingConfigs.release : signingConfigs.debug
         }
     }
     compileOptions {
@@ -30,4 +46,3 @@ android {
 dependencies {
     implementation project(path: ':ltw')
 }
-
