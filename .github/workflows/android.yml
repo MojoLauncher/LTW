@@ -19,11 +19,17 @@ jobs:
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
     - name: Build with Gradle
-      run: ./gradlew :ltw:assembleRelease
+      run: ./gradlew :ltw:assembleRelease :renderer-plugin:assembleRelease
     - name: Upload AAR
       uses: actions/upload-artifact@v4.6.0
       with:
          name: output-aar
          path: ltw/build/outputs/aar/ltw-release.aar
+         if-no-files-found: error
+    - name: Upload renderer plugin APK
+      uses: actions/upload-artifact@v4.6.0
+      with:
+         name: renderer-plugin-apk
+         path: renderer-plugin/build/outputs/apk/release/renderer-plugin-release.apk
          if-no-files-found: error
        

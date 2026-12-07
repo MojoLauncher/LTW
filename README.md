@@ -11,6 +11,12 @@ After completion, an AAR with native libraries will be available in `ltw/build/o
 
 An installable test APK (demo app) can be built with `./gradlew :wrapper:assembleRelease`.
 
+A renderer plugin APK for launchers (ZalithLauncher 2, FCL, Zenith and other
+FCL/Pojav-based launchers) can be built with `./gradlew :renderer-plugin:assembleRelease`.
+Install the APK; the launcher then lists `LTW Renderer` in its renderer settings.
+The plugin registers itself through the `fclPlugin_V2` / `fclPlugin` manifest
+metadata and ships `libltw.so` for all four ABIs.
+
 #### Release signing (CI)
 
 The `Build LTW APK` workflow signs with the debug key by default. To sign with

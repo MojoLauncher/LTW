@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="false"
+        android:label="@string/app_name"
+        android:supportsRtl="true">
+
+        <meta-data
+            android:name="fclPlugin_V2"
+            android:resource="@string/config" />
+
+        <meta-data
+            android:name="title_gl_version"
+            android:resource="@string/title_gl_version" />
+        <meta-data
+            android:name="title_noerror"
+            android:resource="@string/title_noerror" />
+        <meta-data
+            android:name="title_debug"
+            android:resource="@string/title_debug" />
+        <meta-data
+            android:name="title_timer_query"
+            android:resource="@string/title_timer_query" />
+        <meta-data
+            android:name="title_stats"
+            android:resource="@string/title_stats" />
+
+        <meta-data
+            android:name="fclPlugin"
+            android:value="true" />
+        <meta-data
+            android:name="des"
+            android:value="${des}" />
+        <meta-data
+            android:name="renderer"
+            android:value="${renderer}" />
+        <meta-data
+            android:name="boatEnv"
+            android:value="${boatEnv}" />
+        <meta-data
+            android:name="pojavEnv"
+            android:value="${pojavEnv}" />
+        <meta-data
+            android:name="minMCVer"
+            android:value="${minMCVer}" />
+        <meta-data
+            android:name="maxMCVer"
+            android:value="${maxMCVer}" />
+
+    </application>
+
+</manifest>
