@@ -19,9 +19,6 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install pinned NDK and CMake
         run: |
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
