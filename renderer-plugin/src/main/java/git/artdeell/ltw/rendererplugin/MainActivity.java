@@ -18,6 +18,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import git.artdeell.ltw.rendererplugin.telemetry.StorageSetup;
 import git.artdeell.ltw.rendererplugin.telemetry.TelemetryData;
 import git.artdeell.ltw.rendererplugin.telemetry.TelemetryReader;
 
@@ -42,6 +43,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        StorageSetup.ensureLtwDirs(new java.io.File(StorageSetup.DEFAULT_BASE));
         setContentView(buildContentView());
         refresh();
     }

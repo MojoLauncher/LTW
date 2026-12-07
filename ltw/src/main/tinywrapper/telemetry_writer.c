@@ -20,7 +20,8 @@
 #define LTW_TELEMETRY_DEFAULT_INTERVAL_MS 500
 #define LTW_TELEMETRY_MIN_INTERVAL_MS 250
 #define LTW_TELEMETRY_MAX_INTERVAL_MS 5000
-#define LTW_TELEMETRY_DEFAULT_PATH "/sdcard/Documents/LTW/telemetry.json"
+#define LTW_BASE_DIR_DEFAULT "/storage/emulated/0/LTW"
+#define LTW_TELEMETRY_FALLBACK_PATH "/sdcard/Documents/LTW/telemetry.json"
 
 static bool telemetry_on;
 static atomic_bool writer_running;
@@ -112,13 +113,44 @@ static void telemetry_write_file(const char *json, size_t len) {
     }
 }
 
+INTERNAL const char* ltw_telemetry_base_dir(void);
+
+const char* ltw_telemetry_base_dir(void) {
+    const char *base = getenv("LTW_BASE_DIR");
+    if(base != NULL && *base != 0) return base;
+    return LTW_BASE_DIR_DEFAULT;
+}
+
+static void telemetry_ensure_dirs(const char *base) {
+    char dir[512];
+    snprintf(dir, sizeof(dir), "%s", base);
+    mkdir(dir, 0755);
+    snprintf(dir, sizeof(dir), "%s/telemetry", base);
+    mkdir(dir, 0755);
+    snprintf(dir, sizeof(dir), "%s/logs", base);
+    mkdir(dir, 0755);
+}
+
+static void telemetry_session_stamp(char *buf, size_t size) {
+    time_t now = time(NULL);
+    struct tm tm_now;
+    localtime_r(&now, &tm_now);
+    strftime(buf, size, "%Y%m%d-%H%M%S", &tm_now);
+}
+
 static void telemetry_resolve_path(void) {
     const char *path = getenv("LTW_TELEMETRY_FILE");
     if(path != NULL && *path != 0) {
         snprintf(telemetry_path, sizeof(telemetry_path), "%s", path);
-    } else {
-        snprintf(telemetry_path, sizeof(telemetry_path), "%s", LTW_TELEMETRY_DEFAULT_PATH);
+        telemetry_mkdir_parents(telemetry_path);
+        return;
     }
+    const char *base = ltw_telemetry_base_dir();
+    telemetry_ensure_dirs(base);
+    char stamp[32];
+    telemetry_session_stamp(stamp, sizeof(stamp));
+    snprintf(telemetry_path, sizeof(telemetry_path), "%s/telemetry/telemetry-%s.json",
+             base, stamp);
 }
 
 void ltw_telemetry_writer_tick(const telemetry_counters_t *current, uint64_t tick_ms) {

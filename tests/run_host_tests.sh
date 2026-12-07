@@ -22,8 +22,11 @@ if command -v javac >/dev/null 2>&1; then
     renderer-plugin/src/main/java/git/artdeell/ltw/rendererplugin/telemetry/TelemetryData.java \
     renderer-plugin/src/main/java/git/artdeell/ltw/rendererplugin/telemetry/TelemetryParser.java \
     renderer-plugin/src/main/java/git/artdeell/ltw/rendererplugin/telemetry/TelemetryReader.java \
-    renderer-plugin/src/test/java/git/artdeell/ltw/rendererplugin/telemetry/TelemetryJavaTests.java
+    renderer-plugin/src/main/java/git/artdeell/ltw/rendererplugin/telemetry/StorageSetup.java \
+    renderer-plugin/src/test/java/git/artdeell/ltw/rendererplugin/telemetry/TelemetryJavaTests.java \
+    renderer-plugin/src/test/java/git/artdeell/ltw/rendererplugin/telemetry/StorageSetupJavaTests.java
   java -cp /tmp/ltw_java_tests git.artdeell.ltw.rendererplugin.telemetry.TelemetryJavaTests
+  java -cp /tmp/ltw_java_tests git.artdeell.ltw.rendererplugin.telemetry.StorageSetupJavaTests
 else
   echo "javac not found - skipping java telemetry tests"
 fi

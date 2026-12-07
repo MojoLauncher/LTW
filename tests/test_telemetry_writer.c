@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include <string.h>
+#include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -70,6 +71,51 @@ static void test_tick_writes_json_and_removes_temp(void) {
     unlink(path);
 }
 
+static void test_base_dir_structure_and_session_file(void) {
+    const char* base = "/tmp/ltw_base_test";
+    char dir[256];
+    snprintf(dir, sizeof(dir), "%s/telemetry", base);
+    char cmd[512];
+    snprintf(cmd, sizeof(cmd), "rm -rf %s", base);
+    if(system(cmd) != 0) {
+        /* ignore */
+    }
+    setenv("LTW_BASE_DIR", base, 1);
+    unsetenv("LTW_TELEMETRY_FILE");
+    unsetenv("LTW_TELEMETRY_FALLBACK_DIR");
+
+    ltw_telemetry_reset();
+    ltw_telemetry_record_frame(16000);
+    telemetry_counters_t counters;
+    memset(&counters, 0, sizeof(counters));
+    ltw_telemetry_writer_tick(&counters, 500);
+
+    struct stat st;
+    CHECK(stat(dir, &st) == 0 && S_ISDIR(st.st_mode), "base dir: telemetry dir created");
+    snprintf(dir, sizeof(dir), "%s/logs", base);
+    CHECK(stat(dir, &st) == 0 && S_ISDIR(st.st_mode), "base dir: logs dir created");
+
+    snprintf(dir, sizeof(dir), "%s/telemetry", base);
+    DIR* d = opendir(dir);
+    CHECK(d != NULL, "base dir: telemetry dir listable");
+    int session_files = 0;
+    if(d) {
+        struct dirent* e;
+        while((e = readdir(d)) != NULL) {
+            if(strncmp(e->d_name, "telemetry-", 10) == 0 &&
+               strstr(e->d_name, ".json") != NULL) {
+                session_files++;
+            }
+        }
+        closedir(d);
+    }
+    CHECK(session_files == 1, "base dir: exactly one telemetry-*.json session file");
+    snprintf(cmd, sizeof(cmd), "rm -rf %s", base);
+    if(system(cmd) != 0) {
+        /* ignore */
+    }
+}
+
 static void test_fallback_when_primary_unwritable(void) {
     const char* fbdir = "/tmp/ltw_telemetry_fb";
     mkdir(fbdir, 0755);
@@ -111,6 +157,7 @@ static void test_tick_no_path_is_noop(void) {
 
 int main(void) {
     test_tick_writes_json_and_removes_temp();
+    test_base_dir_structure_and_session_file();
     test_fallback_when_primary_unwritable();
     test_tick_no_path_is_noop();
     if(failures) {
