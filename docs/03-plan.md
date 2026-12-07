@@ -1,6 +1,20 @@
 # 03 — Kế hoạch thực thi (TDD, từng bước nhỏ, có rollback)
 
-> Giai đoạn 3. Kỹ năng: `writing-plans`, `test-driven-development`, `ponytail`. **DỪNG — chờ duyệt trước khi làm Giai đoạn 4-7.**
+> Giai đoạn 3. Kỹ năng: `writing-plans`, `test-driven-development`, `ponytail`. **ĐÃ DUYỆT với 5 điều chỉnh (xem § Điều chỉnh đã duyệt).**
+
+## Điều chỉnh đã duyệt (user, áp dụng toàn plan)
+
+1. **B5-A2 (memcpy thiếu offset) là bước ĐẦU TIÊN**: test riêng, 1 commit, làm trước cả telemetry.
+2. **Telemetry ghi theo lô (0.5–1s)**: writer thread riêng (pthread), không ghi trên render thread; ghi file tạm + atomic rename; cờ tắt hoàn toàn (`LTW_TELEMETRY` không set = tắt 100%); đo overhead của chính telemetry (tích lũy clock_gettime quanh hot-path call, xuất vào snapshot).
+3. **Skill đã xác minh**: 7 skill nêu (graphify, rust-performance, investigate-first, rust-observability, ui-ux-pro-max, gsap-performance, surgical-patch) **KHÔNG có** trong workspace (chỉ-index, cần clone — không có mạng) → không dùng. Dùng inline: test-driven-development, systematic-debugging, verification-before-completion, ponytail, writing-plans.
+4. **Mọi bảng trước/sau** phải ghi: thiết bị, GPU, launcher, kịch bản đo. Template:
+
+   | Bước | Thiết bị | GPU | Launcher | Kịch bản | Trước | Sau | Delta |
+   |---|---|---|---|---|---|---|---|
+   | A1 | (chưa đo) | | | MC 1.21 world + 2 phút di chuyển | | | |
+
+   Số liệu chỉ điền từ LTW_TELEMETRY đo thật trên máy; trống = chưa đo, không bịa.
+5. **A5, A6 chỉ làm khi telemetry xác nhận** (đã ghi trong bảng A). **UI dùng đúng framework hiện có** của app plugin: Android View + Canvas, minSdk 21, 0 dependency mới.
 
 Ba nhánh song song: **(A)** tối ưu lõi renderer, **(B)** telemetry, **(C)** UI app plugin. Thứ tự: B-trước-A (có số đo rồi mới tối ưu), C song song sau B. Mọi bước: 1 commit, có flag rollback, không đổi hành vi GL mặc định.
 
@@ -11,7 +25,7 @@ Ba nhánh song song: **(A)** tối ưu lõi renderer, **(B)** telemetry, **(C)**
 | B1 | Khung telemetry opt-in | `telemetry.c/h`: ring buffer 1024 frame-time (uint16 µs, **0 cấp phát trong hot path**), counters đã có (stats.c) mở rộng: đếm `glGetIntegerv`/draw, draw call per path, shader compile time, upload bytes, GL error events | unit test (host gcc, stub GL) đo ring wrap + quantile đúng | flag `LTW_TELEMETRY=off` mặc định |
 | B2 | Chỉ số tổng hợp | FPS trung bình/tức thời, **1% low / 0.1% low** (quantile frametime), stability score = `100 − jitter% − spike%` (jitter = std/mean, spike = frame > 2×median), nhãn nghẽn: CPU-bound (CPU frame cao, GPU idle) / GPU-bound / shader-compile / upload | test tính toán trên dataset cố định | — |
 | B3 | CPU vs GPU time | dùng timer query có sẵn (`query.c`, `LTW_ENABLE_TIMER_QUERY`): 1 query/frame, đọc trễ 2 frame | test vòng đời query giả | opt-in |
-| B4 | Export JSON snapshot | ghi `telemetry.json` vào path từ env **`LTW_TELEMETRY_FILE`** (ghi lại mỗi N giây, atomic rename), thiết kế để plugin app đọc: `/sdcard/Documents/LTW/telemetry.json` + plugin app xin quyền All-files-access | test parse lại JSON | env không set → không ghi |
+| B4 | Export JSON snapshot (batched) | writer thread pthread riêng, đánh thức mỗi 500–1000ms, **drain ring trên writer thread (không phải render thread)**; ghi `telemetry.json.tmp` rồi `rename()` atomic vào path env **`LTW_TELEMETRY_FILE`** (mặc định `/sdcard/Documents/LTW/telemetry.json`); **kill switch**: `LTW_TELEMETRY` không set → không thread, không ghi, hot-path chỉ 1 nhánh kiểm tra bool | test JSON parse lại + test rename atomic + test kill switch | env không set → tắt hoàn toàn |
 | B5 | Event log | ring sự kiện: shader compile >50ms, GL error, ring fallback, crash context — timestamp µs | test ring event | — |
 
 **Kênh dữ liệu app↔game (giả định cần duyệt)**: LTW chạy trong process launcher, plugin app là process riêng → giao tiếp bằng **file JSON trên /sdcard** (B4) + plugin app dùng `MANAGE_EXTERNAL_STORAGE` (toggle 1 lần). Phương án bị loại: broadcast JNI (phức tạp), logcat (Android chặn đọc log app khác). *Giả định: chấp nhận xin quyền lưu trữ cho plugin app.*
@@ -21,7 +35,7 @@ Ba nhánh song song: **(A)** tối ưu lõi renderer, **(B)** telemetry, **(C)**
 | # | Bước | Đối ứng bottleneck | Test trước | Hoàn thành khi | Rollback |
 |---|---|---|---|---|---|
 | A1 | Track element-array binding | B1 | test `get_buffer_index(GL_ELEMENT_ARRAY_BUFFER)` + update ở `glBindBuffer` (main.c:504) | 3 call-site bỏ `glGetIntegerv` (basevertex.c:94,135; multidraw.c:42), dùng `bound_buffers[9]`; telemetry đếm = 0 | `LTW_NO_ELEMENT_TRACKING=1` → query lại như cũ |
-| A2 | Sửa bug memcpy offset | B5 | test glShaderSource giả với 2 chuỗi → nội dung ghép đúng | test pass, hành vi count>1 đúng | revert commit |
+| A2 | **(LÀM ĐẦU TIÊN)** Sửa bug memcpy offset | B5 | test `concat_shader_sources` với 2+ chuỗi → nội dung ghép đúng + đúng tổng độ dài | test fail trước fix, pass sau; hành vi count>1 đúng | revert commit |
 | A3 | Cache patched-link shader | B3-1 | test: link 2 lần liên tiếp → chỉ compile 1 lần (đếm qua telemetry event) | không malloc/compile khi colorbindings + source không đổi | flag `LTW_NO_LINK_CACHE=1` |
 | A4 | Cache conversion theo hash source | B3-2 | test hash trùng → không gọi `optimize_shader` lần 2 | FNV-1a 64-bit map; invalidate khi glShaderSource | flag riêng |
 | A5 | Fast-path MultiDrawArrays (điều kiện) | B2 | telemetry B xác nhận N lớn mới làm | giảm draw call thực | flag |
@@ -46,7 +60,7 @@ Dark mode mặc định, theme Material đơn sắc; chart vẽ Canvas offscreen
 ## Thứ tự thực thi sau duyệt
 
 ```
-B1→B2→B5→B4→B3  →  (C1+C4 song song)  →  A1→A2→A3→A4  →  (A5, A6 theo số đo)  →  C2→C3→C5  →  Giai đoạn 7
+A2 (memcpy fix, 1 commit đầu)  →  B1→B2→B4(writer thread)→B3  →  (C1+C4 song song)  →  A1→A3→A4  →  (A5, A6 CHỈ khi telemetry xác nhận)  →  C2→C3→C5  →  Giai đoạn 7
 ```
 
 Mốc đo lại: sau B (baseline), sau A từng bước (so sánh), cuối cùng (báo cáo).
