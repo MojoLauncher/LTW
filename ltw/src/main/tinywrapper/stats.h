@@ -16,5 +16,13 @@ INTERNAL bool ltw_stats_enabled(void);
 INTERNAL void ltw_stats_frame(void);
 INTERNAL void ltw_stats_count_draw(GLsizei draws);
 INTERNAL void ltw_stats_count_upload(int64_t bytes);
+INTERNAL void ltw_stats_count_ring_alloc(void);
+INTERNAL void ltw_stats_count_ring_wait(void);
+INTERNAL void ltw_stats_count_ring_fallback(void);
+INTERNAL void ltw_stats_count_texcache_hit(void);
+INTERNAL void ltw_stats_count_texcache_miss(void);
+INTERNAL void ltw_stats_count_drawbuffers_saved(void);
+INTERNAL bool ltw_glerror_watch(void);
+INTERNAL void ltw_stats_gl_error(GLenum err);
 
 #endif //LTW_STATS_H

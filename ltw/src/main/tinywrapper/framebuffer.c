@@ -9,6 +9,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "env.h"
+#include "stats.h"
 
 static bool drawbuffers_cache_disabled;
 
@@ -114,6 +115,7 @@ void glDrawBuffers(GLsizei n, const GLenum* buffers) {
     }
     if(!drawbuffers_cache_disabled && n == framebuffer->nbuffers && framebuffer->drawbuffers_valid &&
        memcmp(framebuffer->virt_drawbuffers, buffers, n * sizeof(GLenum)) == 0) {
+        ltw_stats_count_drawbuffers_saved();
         return;
     }
     if(n > MAX_DRAWBUFFERS) return;

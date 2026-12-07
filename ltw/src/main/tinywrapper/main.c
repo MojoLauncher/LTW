@@ -304,7 +304,9 @@ static void make_depthtex_nearest(GLenum target, GLenum pname, GLint *param) {
     tex_desc_t* desc = bound_texture ? texcache_get(bound_texture, 0, true) : NULL;
     if(desc && desc->known_depth) {
         depth_type = desc->depth_type;
+        ltw_stats_count_texcache_hit();
     }else {
+        ltw_stats_count_texcache_miss();
         es3_functions.glGetTexLevelParameteriv(target, 0, GL_TEXTURE_DEPTH_TYPE, &depth_type);
         if(desc) {
             desc->depth_type = depth_type != GL_NONE;

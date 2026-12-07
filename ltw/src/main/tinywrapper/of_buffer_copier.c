@@ -135,7 +135,9 @@ void glTexSubImage2D(GLenum target,
     tex_desc_t* texdesc = bound_texture ? texcache_get(bound_texture, level, true) : NULL;
     if(texdesc && texdesc->known_format) {
         internalformat = texdesc->internalformat;
+        ltw_stats_count_texcache_hit();
     }else {
+        ltw_stats_count_texcache_miss();
         es3_functions.glGetTexLevelParameteriv(target, level, GL_TEXTURE_INTERNAL_FORMAT, &internalformat);
         if(texdesc) {
             texdesc->internalformat = internalformat;
