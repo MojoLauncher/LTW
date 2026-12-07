@@ -49,6 +49,7 @@ typedef struct {
     GLenum virt_drawbuffers[MAX_DRAWBUFFERS];
     GLenum phys_drawbuffers[MAX_DRAWBUFFERS];
     GLsizei nbuffers;
+    bool drawbuffers_valid;
 } framebuffer_t;
 
 typedef struct {

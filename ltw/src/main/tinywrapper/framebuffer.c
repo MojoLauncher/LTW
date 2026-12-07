@@ -8,6 +8,13 @@
 #include "egl.h"
 #include <string.h>
 #include <stdio.h>
+#include "env.h"
+
+static bool drawbuffers_cache_disabled;
+
+__attribute__((constructor)) static void framebuffer_init_env() {
+    drawbuffers_cache_disabled = env_istrue("LTW_NO_DRAWBUFFERS_CACHE");
+}
 
 static framebuffer_t* get_framebuffer(GLenum target) {
     GLuint fb;
@@ -105,9 +112,14 @@ void glDrawBuffers(GLsizei n, const GLenum* buffers) {
         es3_functions.glDrawBuffers(n, buffers);
         return;
     }
+    if(!drawbuffers_cache_disabled && n == framebuffer->nbuffers && framebuffer->drawbuffers_valid &&
+       memcmp(framebuffer->virt_drawbuffers, buffers, n * sizeof(GLenum)) == 0) {
+        return;
+    }
+    if(n > MAX_DRAWBUFFERS) return;
     framebuffer->nbuffers = n;
     memcpy(framebuffer->virt_drawbuffers, buffers, n * sizeof(GLenum));
-    GLenum phys_drawbuffers[n];
+    GLenum phys_drawbuffers[MAX_DRAWBUFFERS];
     for(GLsizei i = 0; i < n; i++) {
         GLenum buffer = buffers[i];
         rebind_framebuffer(GL_DRAW_FRAMEBUFFER, framebuffer, buffer);
@@ -115,6 +127,7 @@ void glDrawBuffers(GLsizei n, const GLenum* buffers) {
         else phys_drawbuffers[i] = GL_NONE;
     }
     es3_functions.glDrawBuffers(n, phys_drawbuffers);
+    framebuffer->drawbuffers_valid = true;
 }
 
 void glDrawBuffer(GLenum buffer) {
