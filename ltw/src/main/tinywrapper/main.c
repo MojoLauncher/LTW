@@ -644,7 +644,8 @@ void glClearTexImage(GLuint texture,
     es3_functions.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, copier->tempfb);
     es3_functions.glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, level);
     es3_functions.glClearBufferiv(GL_COLOR, 0, data);
-    es3_functions.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    es3_functions.glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, 0, 0);
+    es3_functions.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, current_context->draw_framebuffer);
 }
 
 void glClearTexImageARB(GLuint texture, GLint level, GLenum format, GLenum type, const void * data) {
