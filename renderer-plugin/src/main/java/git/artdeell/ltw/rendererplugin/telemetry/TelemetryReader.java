@@ -40,6 +40,27 @@ public final class TelemetryReader {
         return new Result(Status.NO_DATA, null, null);
     }
 
+    public static Result readNewest(File telemetryDir) {
+        File newest = null;
+        File[] files = telemetryDir.listFiles();
+        if (files != null) {
+            for (File f : files) {
+                if (!f.isFile() || !f.canRead()) continue;
+                if (!f.getName().startsWith("telemetry-")) continue;
+                if (!f.getName().endsWith(".json")) continue;
+                if (newest == null || f.lastModified() > newest.lastModified()) newest = f;
+            }
+        }
+        if (newest == null) return new Result(Status.NO_DATA, null, null);
+        try {
+            TelemetryData data = TelemetryParser.parse(readAll(newest));
+            if (data != null) return new Result(Status.OK, data, newest.getAbsolutePath());
+            return new Result(Status.INVALID, null, newest.getAbsolutePath());
+        } catch (IOException e) {
+            return new Result(Status.INVALID, null, newest.getAbsolutePath());
+        }
+    }
+
     private static String readAll(File file) throws IOException {
         FileInputStream in = new FileInputStream(file);
         try {

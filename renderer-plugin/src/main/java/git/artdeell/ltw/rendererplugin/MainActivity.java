@@ -110,14 +110,17 @@ public class MainActivity extends Activity {
                 permissionButton.setVisibility(android.view.View.VISIBLE);
             } else {
                 permissionButton.setVisibility(android.view.View.GONE);
-                TelemetryReader.Result result = TelemetryReader.read(candidatePaths());
+                TelemetryReader.Result result = TelemetryReader.readNewest(
+                        new java.io.File(StorageSetup.DEFAULT_BASE, "telemetry"));
+                if (result.status == TelemetryReader.Status.NO_DATA) {
+                    result = TelemetryReader.read(candidatePaths());
+                }
                 switch (result.status) {
                     case OK:
                         showMetrics(result);
                         break;
                     case NO_DATA:
-                        showState(getString(R.string.perf_state_no_data),
-                                getString(R.string.perf_state_no_data_hint));
+                        showNoDataWithProbe();
                         break;
                     case INVALID:
                         showState(getString(R.string.perf_state_invalid),
@@ -134,6 +137,21 @@ public class MainActivity extends Activity {
 
     private static String[] candidatePaths() {
         return new String[]{PRIMARY_PATH, ALT_PATH};
+    }
+
+    private void showNoDataWithProbe() {
+        StringBuilder reason = new StringBuilder();
+        java.io.File base = new java.io.File(StorageSetup.DEFAULT_BASE);
+        if (!StorageSetup.probeWrite(base, reason)) {
+            showState(getString(R.string.perf_state_no_data),
+                    getString(R.string.perf_probe_failed_hint,
+                            StorageSetup.DEFAULT_BASE, reason.toString()) + "\n\n"
+                            + getString(R.string.perf_launcher_guidance) + "\n\n"
+                            + getString(R.string.perf_unverified_note));
+        } else {
+            showState(getString(R.string.perf_state_no_data),
+                    getString(R.string.perf_state_no_data_hint));
+        }
     }
 
     private void showMetrics(TelemetryReader.Result result) {
