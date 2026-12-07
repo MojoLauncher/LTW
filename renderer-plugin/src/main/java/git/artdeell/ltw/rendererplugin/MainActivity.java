@@ -18,6 +18,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import git.artdeell.ltw.rendererplugin.telemetry.LtwConfig;
 import git.artdeell.ltw.rendererplugin.telemetry.StorageSetup;
 import git.artdeell.ltw.rendererplugin.telemetry.TelemetryData;
 import git.artdeell.ltw.rendererplugin.telemetry.TelemetryReader;
@@ -116,6 +117,8 @@ public class MainActivity extends Activity {
                     handler.postDelayed(refreshTask, REFRESH_INTERVAL_MS);
                     return;
                 }
+                StringBuilder confReason = new StringBuilder();
+                LtwConfig.ensureDefaultConf(base, confReason);
                 TelemetryReader.Result result = TelemetryReader.readNewest(
                         new java.io.File(StorageSetup.DEFAULT_BASE, "telemetry"));
                 if (result.status == TelemetryReader.Status.NO_DATA) {
