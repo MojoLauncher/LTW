@@ -13,5 +13,5 @@ $cc -Wall -Wextra -o /tmp/ltw_test_telemetry_core tests/test_telemetry_core.c \
 /tmp/ltw_test_telemetry_core
 
 $cc -Wall -Wextra -o /tmp/ltw_test_telemetry_writer tests/test_telemetry_writer.c \
-    $TW/telemetry.c $TW/telemetry_writer.c -I$TW -Itests/stub -lm -pthread
+    $TW/telemetry.c $TW/telemetry_writer.c -Itests/stub -I$TW -lm -pthread
 /tmp/ltw_test_telemetry_writer

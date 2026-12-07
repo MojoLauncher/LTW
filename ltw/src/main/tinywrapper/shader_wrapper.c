@@ -10,9 +10,12 @@
 #include <GLES3/gl3.h>
 #include <string.h>
 #include <stdio.h>
+#include <time.h>
 #include "string_utils.h"
 #include "egl.h"
 #include "proc.h"
+#include "stats.h"
+#include "telemetry_writer.h"
 
 typedef struct {
     GLenum shader_type;
@@ -128,7 +131,16 @@ void glLinkProgram(GLuint program) {
         goto fallthrough;
     }
     es3_functions.glShaderSource(patched_shader, 1, &const_source, NULL);
+    struct timespec compile_start, compile_end;
+    clock_gettime(CLOCK_MONOTONIC, &compile_start);
     es3_functions.glCompileShader(patched_shader);
+    clock_gettime(CLOCK_MONOTONIC, &compile_end);
+    int64_t compile_ns = (int64_t)(compile_end.tv_sec - compile_start.tv_sec) * 1000000000LL +
+                         (int64_t)(compile_end.tv_nsec - compile_start.tv_nsec);
+    ltw_stats_count_shader_compile(compile_ns);
+    if(ltw_telemetry_active() && compile_ns > 50000000LL) {
+        ltw_telemetry_add_event(LTW_EVENT_SHADER_COMPILE_SLOW, (uint32_t)(compile_ns / 1000000LL));
+    }
     free(new_source);
     GLint compileStatus;
     es3_functions.glGetShaderiv(patched_shader, GL_COMPILE_STATUS, &compileStatus);

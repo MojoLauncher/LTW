@@ -40,6 +40,9 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Host unit tests
+        run: sh tests/run_host_tests.sh
+
       - name: Build APK and AAR
         run: ./gradlew :wrapper:assembleRelease :ltw:assembleRelease :renderer-plugin:assembleRelease --no-daemon --stacktrace
 

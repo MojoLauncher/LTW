@@ -168,3 +168,7 @@ void ltw_telemetry_writer_stop(void) {
     pthread_join(writer_thread, NULL);
     telemetry_on = false;
 }
+
+__attribute__((constructor)) static void telemetry_writer_autostart(void) {
+    ltw_telemetry_writer_start();
+}

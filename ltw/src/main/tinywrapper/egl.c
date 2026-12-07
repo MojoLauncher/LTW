@@ -8,7 +8,9 @@
 #include "string_utils.h"
 #include "env.h"
 #include "stats.h"
+#include "telemetry_writer.h"
 #include <string.h>
+#include <time.h>
 
 thread_local context_t *current_context;
 unordered_map* context_map;
@@ -29,13 +31,34 @@ void init_egl() {
     host_eglSwapBuffers = (EGLBoolean (*)(EGLDisplay, EGLSurface)) host_eglGetProcAddress("eglSwapBuffers");
 }
 
+static void ltw_telemetry_frame_hook(void) {
+    static uint64_t last_swap_ns;
+    struct timespec t0, t1, now;
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    uint64_t now_ns = (uint64_t) now.tv_sec * 1000000000ULL + (uint64_t) now.tv_nsec;
+    if(last_swap_ns != 0) {
+        uint64_t dt_ns = now_ns - last_swap_ns;
+        if(dt_ns > 0 && dt_ns < 1000000000ULL) {
+            ltw_telemetry_record_frame((uint32_t) (dt_ns / 1000));
+        }
+    }
+    last_swap_ns = now_ns;
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+    uint64_t overhead = (uint64_t)(t1.tv_sec - t0.tv_sec) * 1000000000ULL +
+                        (uint64_t)(t1.tv_nsec - t0.tv_nsec);
+    ltw_telemetry_add_self_overhead((uint32_t) (overhead > 0xFFFFFFFFULL ? 0xFFFFFFFFULL : overhead));
+}
+
 EGLBoolean eglSwapBuffers(EGLDisplay dpy, EGLSurface surface) {
     EGLBoolean result = host_eglSwapBuffers(dpy, surface);
     ltw_stream_rings_frame();
+    if(ltw_telemetry_active()) ltw_telemetry_frame_hook();
     if(ltw_glerror_watch() && current_context) {
         GLenum pending = es3_functions.glGetError();
         for(int drained = 0; pending != GL_NO_ERROR && drained < 8; drained++) {
             ltw_stats_gl_error(pending);
+            if(ltw_telemetry_active()) ltw_telemetry_add_event(LTW_EVENT_GL_ERROR, pending);
             pending = es3_functions.glGetError();
         }
     }
