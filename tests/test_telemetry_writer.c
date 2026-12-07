@@ -70,6 +70,36 @@ static void test_tick_writes_json_and_removes_temp(void) {
     unlink(path);
 }
 
+static void test_fallback_when_primary_unwritable(void) {
+    const char* fbdir = "/tmp/ltw_telemetry_fb";
+    mkdir(fbdir, 0755);
+    char fbpath[256];
+    snprintf(fbpath, sizeof(fbpath), "%s/telemetry.json", fbdir);
+    unlink(fbpath);
+    setenv("LTW_TELEMETRY_FALLBACK_DIR", fbdir, 1);
+    setenv("LTW_TELEMETRY_FILE", "/nonexistent_dir_xyz_987/telemetry.json", 1);
+
+    ltw_telemetry_reset();
+    ltw_telemetry_record_frame(16000);
+    telemetry_counters_t counters;
+    memset(&counters, 0, sizeof(counters));
+    counters.draw_calls = 77;
+    ltw_telemetry_writer_tick(&counters, 500);
+
+    struct stat st;
+    CHECK(stat(fbpath, &st) == 0, "fallback: json written to fallback dir");
+    FILE* f = fopen(fbpath, "rb");
+    CHECK(f != NULL, "fallback: readable");
+    if(f) {
+        char buf[2048];
+        size_t len = fread(buf, 1, sizeof(buf) - 1, f);
+        buf[len] = '\0';
+        fclose(f);
+        CHECK(strstr(buf, "\"draw_calls\":77") != NULL, "fallback: content valid");
+    }
+    unlink(fbpath);
+}
+
 static void test_tick_no_path_is_noop(void) {
     setenv("LTW_TELEMETRY_FILE", "", 1);
     telemetry_counters_t counters;
@@ -81,6 +111,7 @@ static void test_tick_no_path_is_noop(void) {
 
 int main(void) {
     test_tick_writes_json_and_removes_temp();
+    test_fallback_when_primary_unwritable();
     test_tick_no_path_is_noop();
     if(failures) {
         printf("%d telemetry writer test(s) failed\n", failures);

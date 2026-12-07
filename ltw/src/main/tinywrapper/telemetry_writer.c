@@ -66,16 +66,36 @@ static uint64_t telemetry_now_us(void) {
     return (uint64_t) ts.tv_sec * 1000000ULL + (uint64_t) ts.tv_nsec / 1000ULL;
 }
 
+static void telemetry_fallback_path(char *buf, size_t size) {
+    const char *dir = getenv("LTW_TELEMETRY_FALLBACK_DIR");
+    if(dir == NULL || *dir == 0) dir = getenv("HOME");
+    if(dir == NULL || *dir == 0) dir = ".";
+    snprintf(buf, size, "%s/telemetry.json", dir);
+}
+
 static void telemetry_write_file(const char *json, size_t len) {
+    const char *dest = telemetry_path;
     char tmp[560];
-    snprintf(tmp, sizeof(tmp), "%s.tmp", telemetry_path);
+    snprintf(tmp, sizeof(tmp), "%s.tmp", dest);
     FILE *f = fopen(tmp, "w");
     if(f == NULL) {
+        char fallback[512];
+        telemetry_fallback_path(fallback, sizeof(fallback));
+        dest = fallback;
+        snprintf(tmp, sizeof(tmp), "%s.tmp", dest);
+        f = fopen(tmp, "w");
+        if(f == NULL) {
+            if(!write_warned) {
+                printf("LTW telemetry: cannot write %s nor fallback %s\n",
+                       telemetry_path, tmp);
+                write_warned = true;
+            }
+            return;
+        }
         if(!write_warned) {
-            printf("LTW telemetry: cannot open %s for writing\n", tmp);
+            printf("LTW telemetry: primary path unavailable, writing %s instead\n", dest);
             write_warned = true;
         }
-        return;
     }
     size_t written = fwrite(json, 1, len, f);
     fclose(f);
@@ -83,17 +103,16 @@ static void telemetry_write_file(const char *json, size_t len) {
         unlink(tmp);
         return;
     }
-    if(rename(tmp, telemetry_path) != 0) {
+    if(rename(tmp, dest) != 0) {
         unlink(tmp);
         if(!write_warned) {
-            printf("LTW telemetry: cannot rename %s to %s\n", tmp, telemetry_path);
+            printf("LTW telemetry: cannot rename %s to %s\n", tmp, dest);
             write_warned = true;
         }
     }
 }
 
 static void telemetry_resolve_path(void) {
-    if(telemetry_path[0] != '\0') return;
     const char *path = getenv("LTW_TELEMETRY_FILE");
     if(path != NULL && *path != 0) {
         snprintf(telemetry_path, sizeof(telemetry_path), "%s", path);
