@@ -48,6 +48,9 @@ LTW has few environment variables to control the behaviour:
 * `LTW_HIDE_BUFFER_STORAGE` - Hides the `GL_ARB_buffer_storage` extension. Off by default.
 * `LTW_ENABLE_TIMER_QUERY` - enables fake timer queries if the host does not support `GL_EXT_disjoint_timer_query`. Off by default.
 * `LTW_SHADERCONV_CHECKNAN` - Forces `glsl_optimizer` to print NaN checks in converted shaders. This may fix issues with some shaderpacks with the cost of worse performance. Off by default.
+* `LTW_STATS` - Prints FPS, average frame time, LTW-handled draw call and texture upload counters every 5 seconds. Off by default. Note that draw calls issued straight to the driver (plain `glDrawArrays`/`glDrawElements`) are not counted.
+* `LTW_NO_TEXSTATE_CACHE` - Disables the texture state cache (depth-type/internal-format). Rollback switch for the cache introduced for performance. Off by default (cache enabled).
+* `LTW_NO_DRAWBUFFERS_CACHE` - Disables skipping redundant `glDrawBuffers` attachment rebinds. Rollback switch for the cache introduced for performance. Off by default (cache enabled).
 
 ### Linux/macOS/iOS
 

@@ -20,6 +20,7 @@
 #include "libraryinternal.h"
 #include "env.h"
 #include "texcache.h"
+#include "stats.h"
 
 #if defined(GIT_HASH) && defined(GIT_BRANCH)
 #define GL_VERSION_STRING "%u.%u OpenLTW git-" GIT_HASH " [" GIT_BRANCH "] (" BUILD_DATE ")"
@@ -210,6 +211,7 @@ void glTexImage2D(GLenum target, GLint level, GLint internalformat, GLsizei widt
         if(bound_texture) texcache_record(bound_texture, level, internalformat);
         apply_unpack_state_to_hw(&current_context->unpack);
         es3_functions.glTexImage2D(target, level, internalformat, width, height, border, format, type, data);
+        ltw_stats_count_upload((int64_t) width * height * 4);
         return;
     }
 
@@ -226,6 +228,7 @@ void glTexImage2D(GLenum target, GLint level, GLint internalformat, GLsizei widt
         apply_default_state_to_hw();
         es3_functions.glTexImage2D(target, level, internalformat, width, height, 0, format, type, newdata);
         free(newdata);
+        ltw_stats_count_upload((int64_t) width * height * 4);
     }
 }
 
@@ -244,6 +247,7 @@ void glTexImage3D(GLenum target,
     apply_unpack_state_to_hw(&current_context->unpack);
     es3_functions.glTexImage3D(target, level, internalformat, width, height, depth, border, format,
                                type, data);
+    if(data) ltw_stats_count_upload((int64_t) width * height * depth * 4);
 }
 
 void glTexSubImage3D(GLenum target,

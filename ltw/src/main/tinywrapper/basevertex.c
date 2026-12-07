@@ -8,6 +8,7 @@
 #include "proc.h"
 #include "egl.h"
 #include "main.h"
+#include "stats.h"
 
 typedef struct {
     GLuint count;
@@ -53,6 +54,7 @@ void glDrawElementsBaseVertex(GLenum mode, GLsizei count, GLenum type, const voi
     if(!current_context) return;
     if(current_context->drawelementsbasevertex != NULL) {
         current_context->drawelementsbasevertex(mode, count, type, indices, basevertex);
+        ltw_stats_count_draw(1);
         return;
     }
     basevertex_renderer_t *renderer = &current_context->basevertex;
@@ -79,6 +81,7 @@ void glDrawElementsBaseVertex(GLenum mode, GLsizei count, GLenum type, const voi
     es3_functions.glBufferData(GL_DRAW_INDIRECT_BUFFER, sizeof(indirect_pass_t), &indirect_pass, GL_STREAM_DRAW);
     es3_functions.glDrawElementsIndirect(mode, type, 0);
     restore_state(elementbuffer);
+    ltw_stats_count_draw(1);
 }
 
 
@@ -94,6 +97,7 @@ void glMultiDrawElementsBaseVertex(GLenum mode,
         for(GLsizei i = 0; i < drawcount; i++) {
             current_context->drawelementsbasevertex(mode, count[i], type, indices[i], basevertex[i]);
         }
+        ltw_stats_count_draw(drawcount);
         return;
     }
     basevertex_renderer_t *renderer = &current_context->basevertex;
@@ -128,4 +132,5 @@ void glMultiDrawElementsBaseVertex(GLenum mode,
         es3_functions.glDrawElementsIndirect(mode, type, (void*)(sizeof(indirect_pass_t) * i));
     }
     restore_state(elementbuffer);
+    ltw_stats_count_draw(drawcount);
 }

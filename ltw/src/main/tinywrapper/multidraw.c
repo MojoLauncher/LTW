@@ -6,15 +6,20 @@
 
 #include <proc.h>
 #include <egl.h>
+#include <stats.h>
 #include "basevertex.h"
 void glMultiDrawArrays( GLenum mode, GLint *first, GLsizei *count, GLsizei primcount )
 {
     // We'd need to merge each buffer attached to the VBO to properly achieve this. Nuh-uh. Aint no way im doin allat
     if(!current_context) return;
+    GLsizei issued = 0;
     for (int i = 0; i < primcount; i++) {
-        if (count[i] > 0)
+        if (count[i] > 0) {
             es3_functions.glDrawArrays(mode, first[i], count[i]);
+            issued++;
+        }
     }
+    ltw_stats_count_draw(issued);
 }
 
 void glMultiDrawElements( GLenum mode, GLsizei *count, GLenum type, const void * const *indices, GLsizei primcount )
@@ -42,6 +47,7 @@ void glMultiDrawElements( GLenum mode, GLsizei *count, GLenum type, const void *
     es3_functions.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, current_context->multidraw_element_buffer);
     es3_functions.glDrawElements(mode, total, type, 0);
     if(elementbuffer != 0) es3_functions.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, elementbuffer);
+    ltw_stats_count_draw(1);
 
 }
 
@@ -49,6 +55,7 @@ void glMultiDrawElementsIndirect(GLenum mode, GLenum type, const void *indirect,
     if(!current_context) return;
     if(current_context->multidraw_indirect) {
         es3_functions.glMultiDrawElementsIndirectEXT(mode, type, indirect, drawcount, stride);
+        ltw_stats_count_draw(drawcount);
     }
     // TODO: handle MDI emulation if needed
 }
@@ -57,5 +64,6 @@ void glMultiDrawArraysIndirect(GLenum mode, const void *indirect, GLsizei drawco
     if(!current_context) return;
     if(current_context->multidraw_indirect) {
         es3_functions.glMultiDrawArraysIndirectEXT(mode, indirect, drawcount, stride);
+        ltw_stats_count_draw(drawcount);
     }
 }

@@ -1,0 +1,20 @@
+/**
+ * Created by: artDev
+ * Copyright (c) 2025 artDev, SerpentSpirale, CADIndie.
+ * For use under LGPL-3.0
+ */
+
+#ifndef LTW_STATS_H
+#define LTW_STATS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+#include <GLES3/gl3.h>
+#include "libraryinternal.h"
+
+INTERNAL bool ltw_stats_enabled(void);
+INTERNAL void ltw_stats_frame(void);
+INTERNAL void ltw_stats_count_draw(GLsizei draws);
+INTERNAL void ltw_stats_count_upload(int64_t bytes);
+
+#endif //LTW_STATS_H

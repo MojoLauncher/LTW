@@ -12,6 +12,7 @@
 #include "GL/gl.h"
 #include "main.h"
 #include "texcache.h"
+#include "stats.h"
 
 
 #define LOGI(...) printf(__VA_ARGS__);
@@ -171,6 +172,7 @@ void glTexSubImage2D(GLenum target,
         apply_default_state_to_hw();
         es3_functions.glTexSubImage2D(target, level, xoffset, yoffset, width, height, tgformat, tgtype, newdata);
         free(newdata);
+        ltw_stats_count_upload((int64_t) width * height * 4);
         es3_functions.glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
         glBindBuffer(GL_PIXEL_UNPACK_BUFFER, unpackPBOid);
         return;
@@ -183,6 +185,7 @@ void glTexSubImage2D(GLenum target,
     apply_default_state_to_hw();
     es3_functions.glTexSubImage2D(target, level, xoffset, yoffset, width, height, tgformat, tgtype, newdata);
     free(newdata);
+    ltw_stats_count_upload((int64_t) width * height * 4);
 }
 
 void texture_blit_framebuffer(GLenum target,

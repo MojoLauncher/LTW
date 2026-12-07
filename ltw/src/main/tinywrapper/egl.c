@@ -7,6 +7,7 @@
 #include "unordered_map/int_hash.h"
 #include "string_utils.h"
 #include "env.h"
+#include "stats.h"
 #include <string.h>
 
 thread_local context_t *current_context;
@@ -15,6 +16,7 @@ unordered_map* context_map;
 EGLContext (*host_eglCreateContext)(EGLDisplay dpy, EGLConfig config, EGLContext share_context, const EGLint *attrib_list);
 EGLBoolean (*host_eglDestroyContext)(EGLDisplay dpy, EGLContext ctx);
 EGLBoolean (*host_eglMakeCurrent) (EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLContext ctx);
+EGLBoolean (*host_eglSwapBuffers) (EGLDisplay dpy, EGLSurface surface);
 
 void init_egl() {
     context_map = alloc_intmap();
@@ -24,6 +26,13 @@ void init_egl() {
             "eglDestroyContext");
     host_eglMakeCurrent = (EGLBoolean (*)(EGLDisplay, EGLSurface, EGLSurface,
                                           EGLContext)) host_eglGetProcAddress("eglMakeCurrent");
+    host_eglSwapBuffers = (EGLBoolean (*)(EGLDisplay, EGLSurface)) host_eglGetProcAddress("eglSwapBuffers");
+}
+
+EGLBoolean eglSwapBuffers(EGLDisplay dpy, EGLSurface surface) {
+    EGLBoolean result = host_eglSwapBuffers(dpy, surface);
+    ltw_stats_frame();
+    return result;
 }
 
 static bool init_context(context_t* tw_context) {
