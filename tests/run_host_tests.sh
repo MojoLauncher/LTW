@@ -13,8 +13,13 @@ $cc -Wall -Wextra -o /tmp/ltw_test_telemetry_core tests/test_telemetry_core.c \
 /tmp/ltw_test_telemetry_core
 
 $cc -Wall -Wextra -o /tmp/ltw_test_telemetry_writer tests/test_telemetry_writer.c \
-    $TW/telemetry.c $TW/telemetry_writer.c -Itests/stub -I$TW -lm -pthread
+    $TW/telemetry.c $TW/telemetry_writer.c $TW/config.c $TW/env.c \
+    -Itests/stub -I$TW -lm -pthread
 /tmp/ltw_test_telemetry_writer
+
+$cc -Wall -Wextra -o /tmp/ltw_test_config tests/test_config.c \
+    $TW/config.c $TW/env.c -I$TW
+/tmp/ltw_test_config
 
 if command -v javac >/dev/null 2>&1; then
   mkdir -p /tmp/ltw_java_tests

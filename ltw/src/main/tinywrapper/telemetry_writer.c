@@ -5,6 +5,7 @@
  */
 
 #include "telemetry_writer.h"
+#include "config.h"
 #include "stats.h"
 #include "env.h"
 #include <pthread.h>
@@ -20,7 +21,6 @@
 #define LTW_TELEMETRY_DEFAULT_INTERVAL_MS 500
 #define LTW_TELEMETRY_MIN_INTERVAL_MS 250
 #define LTW_TELEMETRY_MAX_INTERVAL_MS 5000
-#define LTW_BASE_DIR_DEFAULT "/storage/emulated/0/LTW"
 #define LTW_TELEMETRY_FALLBACK_PATH "/sdcard/Documents/LTW/telemetry.json"
 
 static bool telemetry_on;
@@ -113,14 +113,6 @@ static void telemetry_write_file(const char *json, size_t len) {
     }
 }
 
-INTERNAL const char* ltw_telemetry_base_dir(void);
-
-const char* ltw_telemetry_base_dir(void) {
-    const char *base = getenv("LTW_BASE_DIR");
-    if(base != NULL && *base != 0) return base;
-    return LTW_BASE_DIR_DEFAULT;
-}
-
 static void telemetry_ensure_dirs(const char *base) {
     char dir[512];
     snprintf(dir, sizeof(dir), "%s", base);
@@ -145,7 +137,7 @@ static void telemetry_resolve_path(void) {
         telemetry_mkdir_parents(telemetry_path);
         return;
     }
-    const char *base = ltw_telemetry_base_dir();
+    const char *base = ltw_base_dir();
     telemetry_ensure_dirs(base);
     char stamp[32];
     telemetry_session_stamp(stamp, sizeof(stamp));
@@ -196,7 +188,8 @@ static void *telemetry_writer_loop(void *arg) {
 }
 
 bool ltw_telemetry_writer_start(void) {
-    telemetry_on = env_istrue("LTW_TELEMETRY");
+    ltw_conf_load();
+    telemetry_on = ltw_conf_telemetry();
     if(!telemetry_on) return false;
     telemetry_resolve_path();
     interval_ms = telemetry_env_interval();
@@ -220,6 +213,8 @@ void ltw_telemetry_writer_stop(void) {
     telemetry_on = false;
 }
 
+#ifdef __ANDROID__
 __attribute__((constructor)) static void telemetry_writer_autostart(void) {
     ltw_telemetry_writer_start();
 }
+#endif

@@ -9,11 +9,6 @@
 #include "telemetry.h"
 #include "telemetry_writer.h"
 
-bool env_istrue(const char* name) {
-    (void) name;
-    return false;
-}
-
 void ltw_stats_fill_counters(telemetry_counters_t *out) {
     memset(out, 0, sizeof(*out));
 }
