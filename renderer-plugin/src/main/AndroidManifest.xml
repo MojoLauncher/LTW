@@ -34,6 +34,24 @@
         <meta-data
             android:name="title_stats"
             android:resource="@string/title_stats" />
+        <meta-data
+            android:name="title_stats_interval"
+            android:resource="@string/title_stats_interval" />
+        <meta-data
+            android:name="title_ring_mb"
+            android:resource="@string/title_ring_mb" />
+        <meta-data
+            android:name="title_texcache"
+            android:resource="@string/title_texcache" />
+        <meta-data
+            android:name="title_drawbuffer_cache"
+            android:resource="@string/title_drawbuffer_cache" />
+        <meta-data
+            android:name="title_stream_ring"
+            android:resource="@string/title_stream_ring" />
+        <meta-data
+            android:name="title_glerror_watch"
+            android:resource="@string/title_glerror_watch" />
 
         <meta-data
             android:name="fclPlugin"

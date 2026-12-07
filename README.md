@@ -67,9 +67,13 @@ LTW has few environment variables to control the behaviour:
 * `LTW_HIDE_BUFFER_STORAGE` - Hides the `GL_ARB_buffer_storage` extension. Off by default.
 * `LTW_ENABLE_TIMER_QUERY` - enables fake timer queries if the host does not support `GL_EXT_disjoint_timer_query`. Off by default.
 * `LTW_SHADERCONV_CHECKNAN` - Forces `glsl_optimizer` to print NaN checks in converted shaders. This may fix issues with some shaderpacks with the cost of worse performance. Off by default.
-* `LTW_STATS` - Prints FPS, average frame time, LTW-handled draw call and texture upload counters every 5 seconds. Off by default. Note that draw calls issued straight to the driver (plain `glDrawArrays`/`glDrawElements`) are not counted.
+* `LTW_STATS` - Prints FPS, frame-time min/avg/max, LTW-handled draw call, stream-ring, texture-cache, drawBuffers-cache and texture upload counters every 5 seconds. Off by default. Note that draw calls issued straight to the driver (plain `glDrawArrays`/`glDrawElements`) are not counted.
+* `LTW_STATS_INTERVAL` - Summary window length in seconds for `LTW_STATS` (1-3600, default 5).
+* `LTW_GLERROR_WATCH` - Drains `glGetError()` once per frame at swap time, counts pending errors and reports the last error code in the stats summary. Opt-in bug-hunting aid; off by default since draining the error flag is visible to the app.
 * `LTW_NO_TEXSTATE_CACHE` - Disables the texture state cache (depth-type/internal-format). Rollback switch for the cache introduced for performance. Off by default (cache enabled).
 * `LTW_NO_DRAWBUFFERS_CACHE` - Disables skipping redundant `glDrawBuffers` attachment rebinds. Rollback switch for the cache introduced for performance. Off by default (cache enabled).
+* `LTW_NO_STREAM_RING` - Disables the persistent stream ring buffers used for indirect-draw parameter uploads and `glMultiDrawElements` index merging, restoring per-call `glBufferData(GL_STREAM_DRAW)`. Rollback switch for the ring introduced for performance. Off by default (ring enabled).
+* `LTW_STREAM_RING_MB` - Size of the merged-index stream ring in MB (1-64, default 4). Larger merged index sets fall back to per-call `glBufferData`.
 
 ### Linux/macOS/iOS
 
