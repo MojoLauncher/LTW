@@ -36,6 +36,37 @@
     <string name="perf_bottleneck_gpu" translatable="false">GPU</string>
     <string name="perf_bottleneck_cpu" translatable="false">CPU</string>
     <string name="perf_bottleneck_mixed" translatable="false">kết hợp CPU/GPU</string>
+    <string name="perf_metric_avg_fps" translatable="false">FPS trung bình</string>
+    <string name="perf_metric_p1" translatable="false">1% low</string>
+    <string name="perf_metric_p01" translatable="false">0.1% low</string>
+    <string name="perf_metric_stability" translatable="false">Điểm ổn định</string>
+    <string name="nav_overview" translatable="false">Tổng quan</string>
+    <string name="nav_chart" translatable="false">Biểu đồ</string>
+    <string name="nav_bottleneck" translatable="false">Nghẽn</string>
+    <string name="nav_config" translatable="false">Cấu hình</string>
+    <string name="nav_log" translatable="false">Log</string>
+    <string name="perf_demo_off" translatable="false">Demo: TẮT</string>
+    <string name="perf_demo_on" translatable="false">Demo: BẬT</string>
+    <string name="perf_demo_banner" translatable="false">SỐ LIỆU MẪU — chế độ demo, không đọc từ game.</string>
+    <string name="perf_demo_source" translatable="false">Số liệu mẫu (demo)</string>
+    <string name="perf_need_permission_generic" translatable="false">Cần quyền "All files access" để xem dữ liệu.</string>
+    <string name="perf_chart_placeholder" translatable="false">Biểu đồ frametime theo thời gian sẽ hoàn thiện ở mục Biểu đồ (C2). Bật chế độ Demo để xem giao diện với số liệu mẫu.</string>
+    <string name="perf_chart_caption_demo" translatable="false">600 frame gần nhất (mẫu) — chấm đỏ = spike &gt; 33 ms</string>
+    <string name="perf_bn_screen_hint" translatable="false">Nhãn nghẽn là ước đoán gián tiếp từ bộ đếm — chính xác hơn khi có timer query (B3).</string>
+    <string name="perf_bn_cpu_desc" translatable="false">Nhiều lệnh GL / build mesh trên CPU — nên giảm render distance hoặc bật batching.</string>
+    <string name="perf_bn_gpu_desc" translatable="false">GPU quá tải — giảm render distance, dùng shader nhẹ hơn.</string>
+    <string name="perf_bn_memory_desc" translatable="false">Upload texture / bộ nhớ — spike khi nạp chunk mới.</string>
+    <string name="perf_bn_shader_desc" translatable="false">Biên dịch shader lần đầu vào thế giới — chỉ lag lúc mới vào.</string>
+    <string name="perf_bn_mixed_desc" translatable="false">Kết hợp CPU và GPU — thử giảm cả render distance và kết xuất.</string>
+    <string name="perf_config_screen_hint" translatable="false">Nội dung /storage/emulated/0/LTW/ltw.conf (chỉ đọc). Chỉnh sửa tham số và preset sẽ có ở mục Cấu hình (C4).</string>
+    <string name="perf_config_read_from" translatable="false">Đang đọc: %s</string>
+    <string name="perf_config_missing" translatable="false">Chưa có ltw.conf. LTW sẽ tự tạo khi chạy game.</string>
+    <string name="perf_log_screen_hint" translatable="false">Log LTW: /storage/emulated/0/LTW/logs/ltw.log</string>
+    <string name="perf_log_missing" translatable="false">Chưa có file log. LTW sẽ tạo khi chạy game.</string>
+    <string name="perf_log_filter_all" translatable="false">Tất cả</string>
+    <string name="perf_log_filter_warn" translatable="false">Cảnh báo</string>
+    <string name="perf_log_filter_error" translatable="false">Lỗi</string>
+    <string name="perf_log_empty_filter" translatable="false">Không có dòng nào ở mức lọc này.</string>
 
     <string name="config" translatable="false">{\"displayName\":\"LTW Renderer\",\"rendererId\":\"opengles3_ltw\",\"rendererGLPath\":\"**|libltw.so\",\"rendererEGLPath\":\"**|libltw.so\",\"dlopenLibPaths\":[],\"env\":[{\"type\":\"NormalEnv\",\"key\":\"LIBGL_ES\",\"value\":\"3\"},{\"type\":\"SelectableEnv\",\"key\":\"MESA_GL_VERSION_OVERRIDE\",\"title\":{\"key\":\"title_gl_version\"},\"check\":true,\"items\":{\"defaultValue\":\"4.6\",\"values\":[\"4.5\",\"3.3\",\"3.0\"]}},{\"type\":\"ToggleableEnv\",\"key\":\"LIBGL_NOERROR\",\"value\":\"1\",\"title\":{\"key\":\"title_noerror\"},\"toggle\":false},{\"type\":\"ToggleableEnv\",\"key\":\"LTW_DEBUG\",\"value\":\"1\",\"title\":{\"key\":\"title_debug\"},\"toggle\":false},{\"type\":\"ToggleableEnv\",\"key\":\"LTW_ENABLE_TIMER_QUERY\",\"value\":\"1\",\"title\":{\"key\":\"title_timer_query\"},\"toggle\":false},{\"type\":\"ToggleableEnv\",\"key\":\"LTW_STATS\",\"value\":\"1\",\"title\":{\"key\":\"title_stats\"},\"toggle\":false},{\"type\":\"CustomizableEnv\",\"key\":\"LTW_STATS_INTERVAL\",\"title\":{\"key\":\"title_stats_interval\"},\"defaultValue\":\"5\"},{\"type\":\"CustomizableEnv\",\"key\":\"LTW_STREAM_RING_MB\",\"title\":{\"key\":\"title_ring_mb\"},\"defaultValue\":\"4\"},{\"type\":\"ToggleableEnv\",\"key\":\"LTW_NO_TEXSTATE_CACHE\",\"value\":\"1\",\"title\":{\"key\":\"title_texcache\"},\"toggle\":false},{\"type\":\"ToggleableEnv\",\"key\":\"LTW_NO_DRAWBUFFERS_CACHE\",\"value\":\"1\",\"title\":{\"key\":\"title_drawbuffer_cache\"},\"toggle\":false},{\"type\":\"ToggleableEnv\",\"key\":\"LTW_NO_STREAM_RING\",\"value\":\"1\",\"title\":{\"key\":\"title_stream_ring\"},\"toggle\":false},{\"type\":\"ToggleableEnv\",\"key\":\"LTW_GLERROR_WATCH\",\"value\":\"1\",\"title\":{\"key\":\"title_glerror_watch\"},\"toggle\":false}],\"minMCVer\":\"1.17\",\"maxMCVer\":null}</string>
 </resources>
