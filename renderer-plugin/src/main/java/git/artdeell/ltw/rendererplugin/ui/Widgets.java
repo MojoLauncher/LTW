@@ -2,9 +2,9 @@ package git.artdeell.ltw.rendererplugin.ui;
 
 import android.content.Context;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.TextView;
 
 /** Reusable styled widgets: section header, status banner, chip. */
