@@ -141,6 +141,28 @@ static void test_fallback_when_primary_unwritable(void) {
     unlink(fbpath);
 }
 
+static void test_documents_fallback_when_no_fallback_dir_env(void) {
+    const char* docsdir = "/tmp/ltw_docs_fallback";
+    char docspath[256];
+    snprintf(docspath, sizeof(docspath), "%s/telemetry.json", docsdir);
+    unlink(docspath);
+    setenv("LTW_DOCS_DIR", docsdir, 1);
+    unsetenv("LTW_TELEMETRY_FALLBACK_DIR");
+    setenv("LTW_TELEMETRY_FILE", "/nonexistent_dir_xyz_987/telemetry.json", 1);
+
+    ltw_telemetry_reset();
+    ltw_telemetry_record_frame(16000);
+    telemetry_counters_t counters;
+    memset(&counters, 0, sizeof(counters));
+    ltw_telemetry_writer_tick(&counters, 500);
+
+    struct stat st;
+    CHECK(stat(docspath, &st) == 0, "docs fallback: json written to Documents-like dir");
+    CHECK(stat(docsdir, &st) == 0 && S_ISDIR(st.st_mode),
+          "docs fallback: dir auto-created");
+    unlink(docspath);
+}
+
 static void test_tick_no_path_is_noop(void) {
     setenv("LTW_TELEMETRY_FILE", "", 1);
     telemetry_counters_t counters;
@@ -154,6 +176,7 @@ int main(void) {
     test_tick_writes_json_and_removes_temp();
     test_base_dir_structure_and_session_file();
     test_fallback_when_primary_unwritable();
+    test_documents_fallback_when_no_fallback_dir_env();
     test_tick_no_path_is_noop();
     if(failures) {
         printf("%d telemetry writer test(s) failed\n", failures);

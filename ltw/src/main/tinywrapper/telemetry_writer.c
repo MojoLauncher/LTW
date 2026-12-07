@@ -71,6 +71,8 @@ static uint64_t telemetry_now_us(void) {
 
 static const char* telemetry_fallback_path(void) {
     const char *dir = getenv("LTW_TELEMETRY_FALLBACK_DIR");
+    if(dir == NULL || *dir == 0) dir = getenv("LTW_DOCS_DIR");
+    if(dir == NULL || *dir == 0) dir = "/sdcard/Documents/LTW";
     if(dir == NULL || *dir == 0) dir = getenv("HOME");
     if(dir == NULL || *dir == 0) dir = ".";
     snprintf(fallback_path_buf, sizeof(fallback_path_buf), "%s/telemetry.json", dir);
@@ -84,6 +86,7 @@ static void telemetry_write_file(const char *json, size_t len) {
     FILE *f = fopen(tmp, "w");
     if(f == NULL) {
         dest = telemetry_fallback_path();
+        telemetry_mkdir_parents(dest);
         snprintf(tmp, sizeof(tmp), "%s.tmp", dest);
         f = fopen(tmp, "w");
         if(f == NULL) {
