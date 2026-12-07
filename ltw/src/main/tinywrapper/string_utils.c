@@ -8,6 +8,25 @@
 
 const char* AllSeparators = " \t\n\r.,;()[]{}-<>+*/%&\\\"'^$=!:?";
 
+char* concat_shader_sources(int count, const char* const* string, const int* length) {
+    if(count <= 0 || string == NULL) return NULL;
+    size_t total = 0;
+    for(int i = 0; i < count; i++) {
+        size_t len = (length != NULL) ? (size_t)length[i] : strlen(string[i]);
+        total += len;
+    }
+    char* out = malloc(total + 1);
+    if(out == NULL) return NULL;
+    size_t offset = 0;
+    for(int i = 0; i < count; i++) {
+        size_t len = (length != NULL) ? (size_t)length[i] : strlen(string[i]);
+        memcpy(out + offset, string[i], len);
+        offset += len;
+    }
+    out[total] = '\0';
+    return out;
+}
+
 char* gl4es_resize_if_needed(char* pBuffer, int *size, int addsize);
 
 char* gl4es_inplace_replace(char* pBuffer, int* size, const char* S, const char* D)

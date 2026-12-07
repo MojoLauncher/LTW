@@ -181,17 +181,11 @@ void glShaderSource(GLuint shader, GLsizei count, const GLchar *const*string, co
         return;
     }
 
-    size_t target_length = 0;
-#define SRC_LEN(x) length != NULL ? length[x] : strlen(string[x])
-    for(GLsizei i = 0; i < count; i++) target_length += SRC_LEN(i);
-    GLchar* target_string = malloc((target_length + 1) * sizeof(GLchar));
-    size_t offset = 0;
-    for(GLsizei i = 0; i < count; i++) {
-        memcpy(&target_string[offset], string[i], SRC_LEN(i));
+    GLchar* target_string = concat_shader_sources(count, string, length);
+    if(target_string == NULL) {
+        printf("LTWShdrWp: failed to concatenate source of shader %u\n", shader);
+        return;
     }
-    target_string[target_length] = 0;
-
-#undef SRC_LEN
     GLchar* new_source = optimize_shader(target_string, shader_info->shader_type, 460, current_context->shader_version);
     if(shader_info->source != NULL) free((void*)shader_info->source);
     if(!new_source) {
