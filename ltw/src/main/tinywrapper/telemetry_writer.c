@@ -6,6 +6,7 @@
 
 #include "telemetry_writer.h"
 #include "config.h"
+#include "ltwlog.h"
 #include "stats.h"
 #include "env.h"
 #include <pthread.h>
@@ -31,6 +32,7 @@ static uint64_t interval_ms = LTW_TELEMETRY_DEFAULT_INTERVAL_MS;
 static telemetry_counters_t prev_counters;
 static bool prev_valid;
 static bool write_warned;
+static char fallback_path_buf[512];
 
 bool ltw_telemetry_active(void) {
     return telemetry_on;
@@ -67,11 +69,12 @@ static uint64_t telemetry_now_us(void) {
     return (uint64_t) ts.tv_sec * 1000000ULL + (uint64_t) ts.tv_nsec / 1000ULL;
 }
 
-static void telemetry_fallback_path(char *buf, size_t size) {
+static const char* telemetry_fallback_path(void) {
     const char *dir = getenv("LTW_TELEMETRY_FALLBACK_DIR");
     if(dir == NULL || *dir == 0) dir = getenv("HOME");
     if(dir == NULL || *dir == 0) dir = ".";
-    snprintf(buf, size, "%s/telemetry.json", dir);
+    snprintf(fallback_path_buf, sizeof(fallback_path_buf), "%s/telemetry.json", dir);
+    return fallback_path_buf;
 }
 
 static void telemetry_write_file(const char *json, size_t len) {
@@ -80,9 +83,7 @@ static void telemetry_write_file(const char *json, size_t len) {
     snprintf(tmp, sizeof(tmp), "%s.tmp", dest);
     FILE *f = fopen(tmp, "w");
     if(f == NULL) {
-        char fallback[512];
-        telemetry_fallback_path(fallback, sizeof(fallback));
-        dest = fallback;
+        dest = telemetry_fallback_path();
         snprintf(tmp, sizeof(tmp), "%s.tmp", dest);
         f = fopen(tmp, "w");
         if(f == NULL) {
@@ -190,7 +191,19 @@ static void *telemetry_writer_loop(void *arg) {
 bool ltw_telemetry_writer_start(void) {
     ltw_conf_load();
     telemetry_on = ltw_conf_telemetry();
+    const char *base = ltw_base_dir();
+    ltw_log_printf("LTW startup: base dir %s, config source: %s, telemetry: %s\n",
+                   base, ltw_conf_source(), telemetry_on ? "ON" : "OFF");
     if(!telemetry_on) return false;
+    char tdir[512];
+    snprintf(tdir, sizeof(tdir), "%s/telemetry", base);
+    char probe_err[256];
+    if(ltw_probe_writable(tdir, probe_err, sizeof(probe_err))) {
+        ltw_log_printf("LTW telemetry: target dir %s writable\n", tdir);
+    } else {
+        ltw_log_printf("LTW telemetry: target dir %s NOT writable: %s\n",
+                       tdir, probe_err);
+    }
     telemetry_resolve_path();
     interval_ms = telemetry_env_interval();
     telemetry_mkdir_parents(telemetry_path);
