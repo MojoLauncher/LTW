@@ -15,3 +15,15 @@ $cc -Wall -Wextra -o /tmp/ltw_test_telemetry_core tests/test_telemetry_core.c \
 $cc -Wall -Wextra -o /tmp/ltw_test_telemetry_writer tests/test_telemetry_writer.c \
     $TW/telemetry.c $TW/telemetry_writer.c -Itests/stub -I$TW -lm -pthread
 /tmp/ltw_test_telemetry_writer
+
+if command -v javac >/dev/null 2>&1; then
+  mkdir -p /tmp/ltw_java_tests
+  javac -d /tmp/ltw_java_tests \
+    renderer-plugin/src/main/java/git/artdeell/ltw/rendererplugin/telemetry/TelemetryData.java \
+    renderer-plugin/src/main/java/git/artdeell/ltw/rendererplugin/telemetry/TelemetryParser.java \
+    renderer-plugin/src/main/java/git/artdeell/ltw/rendererplugin/telemetry/TelemetryReader.java \
+    renderer-plugin/src/test/java/git/artdeell/ltw/rendererplugin/telemetry/TelemetryJavaTests.java
+  java -cp /tmp/ltw_java_tests git.artdeell.ltw.rendererplugin.telemetry.TelemetryJavaTests
+else
+  echo "javac not found - skipping java telemetry tests"
+fi
