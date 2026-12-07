@@ -18,6 +18,7 @@
     <string name="perf_grant_permission" translatable="false">Cấp quyền đọc bộ nhớ</string>
     <string name="perf_state_no_permission" translatable="false">Chưa có quyền đọc bộ nhớ</string>
     <string name="perf_state_no_permission_hint" translatable="false">Nhấn nút bên dưới, bật "All files access" cho app này, rồi quay lại.</string>
+    <string name="perf_state_no_dirs" translatable="false">Không tạo được thư mục LTW</string>
     <string name="perf_state_no_data" translatable="false">Chưa có dữ liệu hiệu năng</string>
     <string name="perf_state_no_data_hint" translatable="false">Hãy: (1) bật telemetry trong cài đặt renderer LTW của launcher (hoặc sửa /storage/emulated/0/LTW/ltw.conf đặt telemetry=1), (2) vào game chơi ít nhất vài giây, (3) quay lại màn hình này. Thư mục dữ liệu: /storage/emulated/0/LTW/telemetry/</string>
     <string name="perf_probe_failed_hint" translatable="false">App không ghi được file thử vào %s (lỗi: %s).</string>

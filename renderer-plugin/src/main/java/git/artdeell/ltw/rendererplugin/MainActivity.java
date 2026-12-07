@@ -43,7 +43,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        StorageSetup.ensureLtwDirs(new java.io.File(StorageSetup.DEFAULT_BASE));
         setContentView(buildContentView());
         refresh();
     }
@@ -110,6 +109,13 @@ public class MainActivity extends Activity {
                 permissionButton.setVisibility(android.view.View.VISIBLE);
             } else {
                 permissionButton.setVisibility(android.view.View.GONE);
+                java.io.File base = new java.io.File(StorageSetup.DEFAULT_BASE);
+                StringBuilder dirReason = new StringBuilder();
+                if (!StorageSetup.ensureLtwDirs(base, dirReason)) {
+                    showState(getString(R.string.perf_state_no_dirs), dirReason.toString());
+                    handler.postDelayed(refreshTask, REFRESH_INTERVAL_MS);
+                    return;
+                }
                 TelemetryReader.Result result = TelemetryReader.readNewest(
                         new java.io.File(StorageSetup.DEFAULT_BASE, "telemetry"));
                 if (result.status == TelemetryReader.Status.NO_DATA) {
