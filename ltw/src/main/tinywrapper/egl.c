@@ -31,6 +31,7 @@ void init_egl() {
 
 EGLBoolean eglSwapBuffers(EGLDisplay dpy, EGLSurface surface) {
     EGLBoolean result = host_eglSwapBuffers(dpy, surface);
+    ltw_stream_rings_frame();
     if(ltw_glerror_watch() && current_context) {
         GLenum pending = es3_functions.glGetError();
         for(int drained = 0; pending != GL_NO_ERROR && drained < 8; drained++) {

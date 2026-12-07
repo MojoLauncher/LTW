@@ -9,6 +9,7 @@
 #include "egl.h"
 #include "main.h"
 #include "stats.h"
+#include "streamring.h"
 
 typedef struct {
     GLuint count;
@@ -17,6 +18,8 @@ typedef struct {
     GLint baseVertex;
     GLuint reservedMustBeZero;
 } indirect_pass_t;
+
+#define BASEVERTEX_RING_CAPACITY (256u * 1024u)
 
 void basevertex_init(context_t* context) {
     basevertex_renderer_t *renderer = &context->basevertex;
@@ -30,6 +33,12 @@ void basevertex_init(context_t* context) {
     }
     es3_functions.glGenBuffers(1, &renderer->indirectRenderBuffer);
     GLenum error = es3_functions.glGetError();
+    if(error == GL_NO_ERROR) {
+        es3_functions.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, renderer->indirectRenderBuffer);
+        if(!stream_ring_init(&renderer->ring, GL_DRAW_INDIRECT_BUFFER, BASEVERTEX_RING_CAPACITY)) {
+            error = renderer->ring.attempted ? GL_OUT_OF_MEMORY : GL_NO_ERROR;
+        }
+    }
     if(error != GL_NO_ERROR) {
         printf("LTW: Failed to initialize indirect buffers: %x\n", error);
         return;
@@ -48,6 +57,28 @@ GLint type_bytes(GLenum type) {
 
 static void restore_state(GLuint element_buffer) {
     es3_functions.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, current_context->bound_buffers[get_buffer_index(GL_DRAW_INDIRECT_BUFFER)]);
+}
+
+static void submit_indirect(basevertex_renderer_t *renderer, GLenum mode, GLenum type, indirect_pass_t *passes, GLsizei drawcount) {
+    size_t bytes = sizeof(indirect_pass_t) * (size_t) drawcount;
+    size_t offset = stream_ring_alloc(&renderer->ring, bytes);
+    if(offset != STREAM_RING_FAILED) {
+        es3_functions.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, renderer->ring.buffer);
+        es3_functions.glBufferSubData(GL_DRAW_INDIRECT_BUFFER, (GLintptr) offset, (GLsizeiptr) bytes, passes);
+        ltw_stats_count_ring_alloc();
+    }else {
+        ltw_stats_count_ring_fallback();
+        es3_functions.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, renderer->indirectRenderBuffer);
+        es3_functions.glBufferData(GL_DRAW_INDIRECT_BUFFER, (GLsizeiptr) bytes, passes, GL_STREAM_DRAW);
+        offset = 0;
+    }
+    if(drawcount == 1) {
+        es3_functions.glDrawElementsIndirect(mode, type, (const void*) offset);
+    }else if(current_context->multidraw_indirect) {
+        es3_functions.glMultiDrawElementsIndirectEXT(mode, type, (const void*) offset, drawcount, 0);
+    }else for(GLsizei i = 0; i < drawcount; i++) {
+        es3_functions.glDrawElementsIndirect(mode, type, (const void*) (offset + sizeof(indirect_pass_t) * (size_t) i));
+    }
 }
 
 void glDrawElementsBaseVertex(GLenum mode, GLsizei count, GLenum type, const void *indices, GLint basevertex) {
@@ -77,9 +108,7 @@ void glDrawElementsBaseVertex(GLenum mode, GLsizei count, GLenum type, const voi
     indirect_pass.baseVertex = basevertex;
     indirect_pass.instanceCount = 1;
     indirect_pass.reservedMustBeZero = 0;
-    es3_functions.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, renderer->indirectRenderBuffer);
-    es3_functions.glBufferData(GL_DRAW_INDIRECT_BUFFER, sizeof(indirect_pass_t), &indirect_pass, GL_STREAM_DRAW);
-    es3_functions.glDrawElementsIndirect(mode, type, 0);
+    submit_indirect(renderer, mode, type, &indirect_pass, 1);
     restore_state(elementbuffer);
     ltw_stats_count_draw(1);
 }
@@ -124,13 +153,7 @@ void glMultiDrawElementsBaseVertex(GLenum mode,
         pass->instanceCount = 1;
         pass->reservedMustBeZero = 0;
     }
-    es3_functions.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, renderer->indirectRenderBuffer);
-    es3_functions.glBufferData(GL_DRAW_INDIRECT_BUFFER, (long)sizeof(indirect_pass_t) * drawcount, indirect_passes, GL_STREAM_DRAW);
-    if(current_context->multidraw_indirect) {
-        es3_functions.glMultiDrawElementsIndirectEXT(mode, type, 0, drawcount, 0);
-    } else for(GLsizei i = 0; i < drawcount; i++) {
-        es3_functions.glDrawElementsIndirect(mode, type, (void*)(sizeof(indirect_pass_t) * i));
-    }
+    submit_indirect(renderer, mode, type, indirect_passes, drawcount);
     restore_state(elementbuffer);
     ltw_stats_count_draw(drawcount);
 }
