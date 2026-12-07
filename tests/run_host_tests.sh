@@ -32,12 +32,18 @@ if command -v javac >/dev/null 2>&1; then
     renderer-plugin/src/main/java/git/artdeell/ltw/rendererplugin/telemetry/TelemetryParser.java \
     renderer-plugin/src/main/java/git/artdeell/ltw/rendererplugin/telemetry/TelemetryReader.java \
     renderer-plugin/src/main/java/git/artdeell/ltw/rendererplugin/telemetry/StorageSetup.java \
+    renderer-plugin/src/main/java/git/artdeell/ltw/rendererplugin/telemetry/LtwConfig.java \
+    renderer-plugin/src/main/java/git/artdeell/ltw/rendererplugin/telemetry/DemoData.java \
     renderer-plugin/src/test/java/git/artdeell/ltw/rendererplugin/telemetry/TelemetryJavaTests.java \
     renderer-plugin/src/test/java/git/artdeell/ltw/rendererplugin/telemetry/StorageSetupJavaTests.java \
-    renderer-plugin/src/test/java/git/artdeell/ltw/rendererplugin/telemetry/ReaderNewestJavaTests.java
+    renderer-plugin/src/test/java/git/artdeell/ltw/rendererplugin/telemetry/ReaderNewestJavaTests.java \
+    renderer-plugin/src/test/java/git/artdeell/ltw/rendererplugin/telemetry/LtwConfigJavaTests.java \
+    renderer-plugin/src/test/java/git/artdeell/ltw/rendererplugin/telemetry/DemoDataJavaTests.java
   java -cp /tmp/ltw_java_tests git.artdeell.ltw.rendererplugin.telemetry.TelemetryJavaTests
   java -cp /tmp/ltw_java_tests git.artdeell.ltw.rendererplugin.telemetry.StorageSetupJavaTests
   java -cp /tmp/ltw_java_tests git.artdeell.ltw.rendererplugin.telemetry.ReaderNewestJavaTests
+  java -cp /tmp/ltw_java_tests git.artdeell.ltw.rendererplugin.telemetry.LtwConfigJavaTests
+  java -cp /tmp/ltw_java_tests git.artdeell.ltw.rendererplugin.telemetry.DemoDataJavaTests
 else
   echo "javac not found - skipping java telemetry tests"
 fi

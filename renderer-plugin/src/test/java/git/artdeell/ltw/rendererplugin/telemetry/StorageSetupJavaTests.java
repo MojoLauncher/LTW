@@ -30,8 +30,29 @@ public class StorageSetupJavaTests {
         f.delete();
     }
 
+    private static void testEnsureDirsReportsReason() throws IOException {
+        StringBuilder reason = new StringBuilder();
+        File base = new File("/tmp/ltw_storage_reason-" + System.nanoTime());
+        boolean ok = StorageSetup.ensureLtwDirs(base, reason);
+        check(ok, "storage2: creates tree under missing parent");
+        check(reason.length() == 0, "storage2: no reason on success");
+        check(new File(base, "telemetry").isDirectory(), "storage2: telemetry dir created");
+        check(new File(base, "logs").isDirectory(), "storage2: logs dir created");
+        File parent = new File("/tmp/ltw_storage_ro-" + System.nanoTime());
+        parent.mkdirs();
+        parent.setWritable(false);
+        StringBuilder reason2 = new StringBuilder();
+        boolean ok2 = StorageSetup.ensureLtwDirs(new File(parent, "LTW"), reason2);
+        check(!ok2, "storage2: fails on read-only parent");
+        check(reason2.length() > 0, "storage2: reason reported on failure");
+        parent.setWritable(true);
+        deleteRecursively(base);
+        deleteRecursively(parent);
+    }
+
     public static void main(String[] args) throws Exception {
         testEnsureDirs();
+        testEnsureDirsReportsReason();
         if (failures > 0) {
             System.out.println(failures + " storage setup test(s) failed");
             System.exit(1);
