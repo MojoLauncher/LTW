@@ -5,28 +5,38 @@
 
 ## 1. Chuẩn bị (một lần)
 
-1. Cài file APK build mới nhất (chứa LTW) vào launcher bạn đang dùng (Zenhith/Pojav...).
-2. Trong phần cài đặt env của launcher (mục "Environment variables" / "Biến môi trường"),
-   thêm 1 dòng mới:
-   ```
-   LTW_TELEMETRY = 1
-   ```
-3. Cấp quyền lưu trữ cho launcher nếu nó hỏi (Allow access to media / All files access).
+1. Cài file APK build mới nhất (chứa LTW) vào launcher bạn đang dùng (Zenith/Pojav...).
+2. Cấp quyền **"All files access"** (Cho phép truy cập tất cả tệp) cho:
+   - **App plugin LTW** (app hiệu năng) — để app đọc/ghi được `/storage/emulated/0/LTW/`.
+   - **Launcher** (Zenith/Pojav...) — vì LTW chạy trong tiến trình của launcher;
+     thiếu quyền này thì LTW không ghi được dữ liệu. (Phần quyền launcher
+     **chưa được xác minh trên máy thật** — nếu vẫn không ghi được, xem mục 5.)
+3. Bật telemetry, một trong hai cách:
+   - Mở (hoặc để LTW tự tạo) file `/storage/emulated/0/LTW/ltw.conf`, đảm bảo có dòng
+     `telemetry=1`. **File này là nguồn cấu hình chính.**
+   - Hoặc thêm env `LTW_TELEMETRY=1` trong cài đặt launcher (vẫn hoạt động, nhưng
+     chỉ được dùng khi file ltw.conf chưa tồn tại).
+4. App plugin LTW: mở app, nó tự tạo các thư mục `LTW/telemetry/`, `LTW/logs/`,
+   tự thử ghi một file thử vào `LTW/` và hiện hướng dẫn nếu ghi không được.
 
 ## 2. Đường dẫn file số liệu
 
-Mỗi nửa giây, LTW ghi số liệu ra file:
+Mỗi nửa giây, LTW ghi số liệu ra file phiên trong:
 ```
-/sdcard/Documents/LTW/telemetry.json
+/storage/emulated/0/LTW/telemetry/telemetry-<ngày-giờ>.json
 ```
-- File luôn bị **ghi đè** bởi số liệu mới nhất — nếu muốn giữ lại một lần đo, hãy
-  **sao chép/di chuyển file ra chỗ khác ngay sau khi chơi xong** (dùng app quản lý file).
-- Nếu file không xuất hiện: xem mục "Sự cố" cuối trang.
+- **Mỗi lần vào game là một file mới** (tên có ngày-giờ) — không bị ghi đè giữa
+  các phiên; trong một phiên file được ghi đè liên tục.
+- File log của LTW: `/storage/emulated/0/LTW/logs/ltw.log` (tự xoay vòng, giới hạn
+  dung lượng). Log khởi động ghi rõ: đường dẫn đang dùng, telemetry bật/tắt,
+  nguồn cấu hình, ghi được hay không và lý do.
+- Config: `/storage/emulated/0/LTW/ltw.conf`.
 
 ## 3. Ba kịch bản đo chuẩn
 
-Làm từng kịch bản, giữa các kịch bản **copy file telemetry.json ra nơi khác** và
-đổi tên cho khớp (ví dụ `telemetry-scenario1.json`).
+Làm từng kịch bản, giữa các kịch bản **thoát game rồi vào lại** (mỗi kịch bản
+một file `telemetry-*.json` riêng) hoặc **copy file ra nơi khác và đổi tên**
+(ví dụ `telemetry-scenario1.json`).
 
 | # | Kịch bản | Cách làm | Thời gian |
 |---|----------|----------|-----------|
@@ -48,19 +58,23 @@ Kịch bản:       1 / 2 / 3
 
 Không có 5 dòng này thì số liệu không thể so sánh trước/sau.
 
-## 5. Sự cố: không thấy telemetry.json
+## 5. Sự cố: không thấy telemetry-*.json
 
-- Kiểm tra lại đã thêm `LTW_TELEMETRY=1` chưa, đã khởi động lại game chưa.
+- Kiểm tra lại ltw.conf có `telemetry=1` chưa, đã khởi động lại game chưa.
+- Xem log khởi động: `/storage/emulated/0/LTW/logs/ltw.log` — tìm dòng
+  `LTW telemetry: target dir ... NOT writable: <lý do>` để biết lý do
+  (thiếu quyền / read-only...).
 - LTW tự chuyển sang **đường dẫn dự phòng** khi thư mục chính bị chặn, theo thứ tự:
-  1. `/sdcard/Documents/LTW/telemetry.json` (chính)
-  2. `$LTW_TELEMETRY_FALLBACK_DIR/telemetry.json` (nếu env này được đặt)
-  3. `$HOME/telemetry.json` (thư mục dữ liệu riêng của launcher)
-  4. `./telemetry.json` (thư mục hiện tại của launcher)
+  1. `/storage/emulated/0/LTW/telemetry/telemetry-*.json` (chính)
+  2. `/sdcard/Documents/LTW/telemetry.json` (dự phòng, tự tạo thư mục)
+  3. `$LTW_TELEMETRY_FALLBACK_DIR/telemetry.json` (nếu env này được đặt)
+  4. `$HOME/telemetry.json` (thư mục dữ liệu riêng của launcher)
+  5. `./telemetry.json` (thư mục hiện tại của launcher)
 
-  Vị trí thực tế luôn được in ra log khởi động của launcher, tìm dòng:
+  Vị trí thực tế luôn được in ra log, tìm dòng
   `LTW telemetry: primary path unavailable, writing ... instead`
   hoặc dòng `LTW telemetry: enabled, writing ...` cho biết nơi ghi.
-- Cách lấy file ra từ thư mục dữ liệu launcher (dự án 3): dùng app quản lý file có
+- Cách lấy file ra từ thư mục dữ liệu launcher (dự phòng 4): dùng app quản lý file có
   quyền truy cập `Android/data` (vd: ZArchiver, Material Files) rồi copy file ra
   Downloads; hoặc dùng trình quản lý file của launcher (nhiều launcher có sẵn).
 - Vẫn không được: mở issue kèm log khởi động của launcher.
