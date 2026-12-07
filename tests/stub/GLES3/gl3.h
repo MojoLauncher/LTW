@@ -2,6 +2,7 @@
 #define STUB_GLES3_GL3_H
 #include <KHR/khrplatform.h>
 
+typedef void GLvoid;
 typedef khronos_uint8_t GLboolean;
 
 typedef khronos_uint32_t GLenum;
@@ -106,4 +107,6 @@ typedef void (GL_APIENTRY *PFNGLTEXSUBIMAGE2DPROC)(GLenum target, GLint level, G
 typedef void (GL_APIENTRY *PFNGLVIEWPORTPROC)(GLint x, GLint y, GLsizei width, GLsizei height);
 
 
+void glMultiDrawArrays(GLenum mode, const GLint *first, const GLsizei *count, GLsizei primcount);
+void glMultiDrawElements(GLenum mode, const GLsizei *count, GLenum type, const void * const *indices, GLsizei primcount);
 #endif

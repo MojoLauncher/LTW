@@ -8,6 +8,7 @@
 #include "env.h"
 #include "telemetry_writer.h"
 #include <stdio.h>
+#include <string.h>
 #include <time.h>
 #include <stdatomic.h>
 #include <stdlib.h>
