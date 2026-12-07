@@ -14,5 +14,24 @@
     <string name="title_stream_ring" translatable="false">Disable stream ring buffers (debug glitches)</string>
     <string name="title_glerror_watch" translatable="false">Watch for GL errors each frame</string>
 
+    <string name="perf_title" translatable="false">Hiệu năng LTW</string>
+    <string name="perf_grant_permission" translatable="false">Cấp quyền đọc bộ nhớ</string>
+    <string name="perf_state_no_permission" translatable="false">Chưa có quyền đọc bộ nhớ</string>
+    <string name="perf_state_no_permission_hint" translatable="false">Nhấn nút bên dưới, bật "All files access" cho app này, rồi quay lại.</string>
+    <string name="perf_state_no_data" translatable="false">Chưa có dữ liệu hiệu năng</string>
+    <string name="perf_state_no_data_hint" translatable="false">Hãy: (1) bật LTW_TELEMETRY=1 trong cài đặt renderer LTW của launcher, (2) vào game chơi ít nhất vài giây, (3) quay lại màn hình này. File dữ liệu: /sdcard/Documents/LTW/telemetry.json</string>
+    <string name="perf_state_invalid" translatable="false">Dữ liệu không hợp lệ</string>
+    <string name="perf_state_invalid_hint" translatable="false">File %s tồn tại nhưng không đọc được nội dung JSON. Hãy xoá file đó và chơi lại để LTW ghi mới.</string>
+    <string name="perf_state_error" translatable="false">Lỗi không mong muốn</string>
+    <string name="perf_file_read_from" translatable="false">Đang đọc: %s</string>
+    <string name="perf_bottleneck_label" translatable="false">Đang nghẽn ở:</string>
+    <string name="perf_bottleneck_disclaimer" translatable="false">(ước đoán gián tiếp từ bộ đếm — chính xác hơn khi có timer query)</string>
+    <string name="perf_bottleneck_unknown" translatable="false">chưa xác định</string>
+    <string name="perf_bottleneck_shader_compile" translatable="false">biên dịch shader</string>
+    <string name="perf_bottleneck_memory" translatable="false">upload texture / bộ nhớ</string>
+    <string name="perf_bottleneck_gpu" translatable="false">GPU</string>
+    <string name="perf_bottleneck_cpu" translatable="false">CPU</string>
+    <string name="perf_bottleneck_mixed" translatable="false">kết hợp CPU/GPU</string>
+
     <string name="config" translatable="false">{\"displayName\":\"LTW Renderer\",\"rendererId\":\"opengles3_ltw\",\"rendererGLPath\":\"**|libltw.so\",\"rendererEGLPath\":\"**|libltw.so\",\"dlopenLibPaths\":[],\"env\":[{\"type\":\"NormalEnv\",\"key\":\"LIBGL_ES\",\"value\":\"3\"},{\"type\":\"SelectableEnv\",\"key\":\"MESA_GL_VERSION_OVERRIDE\",\"title\":{\"key\":\"title_gl_version\"},\"check\":true,\"items\":{\"defaultValue\":\"4.6\",\"values\":[\"4.5\",\"3.3\",\"3.0\"]}},{\"type\":\"ToggleableEnv\",\"key\":\"LIBGL_NOERROR\",\"value\":\"1\",\"title\":{\"key\":\"title_noerror\"},\"toggle\":false},{\"type\":\"ToggleableEnv\",\"key\":\"LTW_DEBUG\",\"value\":\"1\",\"title\":{\"key\":\"title_debug\"},\"toggle\":false},{\"type\":\"ToggleableEnv\",\"key\":\"LTW_ENABLE_TIMER_QUERY\",\"value\":\"1\",\"title\":{\"key\":\"title_timer_query\"},\"toggle\":false},{\"type\":\"ToggleableEnv\",\"key\":\"LTW_STATS\",\"value\":\"1\",\"title\":{\"key\":\"title_stats\"},\"toggle\":false},{\"type\":\"CustomizableEnv\",\"key\":\"LTW_STATS_INTERVAL\",\"title\":{\"key\":\"title_stats_interval\"},\"defaultValue\":\"5\"},{\"type\":\"CustomizableEnv\",\"key\":\"LTW_STREAM_RING_MB\",\"title\":{\"key\":\"title_ring_mb\"},\"defaultValue\":\"4\"},{\"type\":\"ToggleableEnv\",\"key\":\"LTW_NO_TEXSTATE_CACHE\",\"value\":\"1\",\"title\":{\"key\":\"title_texcache\"},\"toggle\":false},{\"type\":\"ToggleableEnv\",\"key\":\"LTW_NO_DRAWBUFFERS_CACHE\",\"value\":\"1\",\"title\":{\"key\":\"title_drawbuffer_cache\"},\"toggle\":false},{\"type\":\"ToggleableEnv\",\"key\":\"LTW_NO_STREAM_RING\",\"value\":\"1\",\"title\":{\"key\":\"title_stream_ring\"},\"toggle\":false},{\"type\":\"ToggleableEnv\",\"key\":\"LTW_GLERROR_WATCH\",\"value\":\"1\",\"title\":{\"key\":\"title_glerror_watch\"},\"toggle\":false}],\"minMCVer\":\"1.17\",\"maxMCVer\":null}</string>
 </resources>
