@@ -1,7 +1,11 @@
 #ifndef _GL4ES_STRING_UTILS_H_
 #define _GL4ES_STRING_UTILS_H_
 
+#include <stddef.h>
+
 extern const char* AllSeparators;
+
+char* concat_shader_sources(int count, const char* const* string, const int* length);
 
 int isDigit(char value);
 int isValidFunctionName(char value);

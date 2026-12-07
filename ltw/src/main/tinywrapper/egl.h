@@ -10,6 +10,7 @@
 #include <stdbool.h>
 #include <EGL/egl.h>
 #include "proc.h"
+#include "streamring.h"
 #include "unordered_map/unordered_map.h"
 
 #define MAX_BOUND_BUFFERS 9
@@ -22,6 +23,7 @@
 typedef struct {
     bool ready;
     GLuint indirectRenderBuffer;
+    stream_ring_t ring;
 } basevertex_renderer_t;
 
 typedef struct {
@@ -49,6 +51,7 @@ typedef struct {
     GLenum virt_drawbuffers[MAX_DRAWBUFFERS];
     GLenum phys_drawbuffers[MAX_DRAWBUFFERS];
     GLsizei nbuffers;
+    bool drawbuffers_valid;
 } framebuffer_t;
 
 typedef struct {
@@ -80,12 +83,14 @@ typedef struct {
     PFNGLDRAWELEMENTSBASEVERTEXPROC drawelementsbasevertex;
     blending_functions_t blending;
     GLuint multidraw_element_buffer;
+    stream_ring_t index_ring;
     framebuffer_copier_t framebuffer_copier;
     unordered_map* shader_map;
     unordered_map* program_map;
     unordered_map* framebuffer_map;
     unordered_map* bound_basebuffers[MAX_BOUND_BASEBUFFERS];
     unordered_map* texdesc_map;
+    unordered_map* texbind_map;
     unpack_state_t unpack, hwunpack;
     int proxy_width, proxy_height, proxy_intformat, maxTextureSize;
     GLint max_drawbuffers;

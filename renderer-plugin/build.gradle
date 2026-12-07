@@ -1,0 +1,69 @@
+plugins {
+    id 'com.android.application'
+}
+
+def ltwKeystorePath = System.getenv("LTW_KEYSTORE")
+def ltwKeystorePassword = System.getenv("LTW_KEYSTORE_PASSWORD")
+def ltwKeyAlias = System.getenv("LTW_KEY_ALIAS")
+def ltwKeyPassword = System.getenv("LTW_KEY_PASSWORD")
+
+android {
+    namespace 'git.artdeell.ltw.rendererplugin'
+    compileSdk 33
+
+    defaultConfig {
+        applicationId "git.artdeell.ltw.rendererplugin"
+        minSdk 21
+        targetSdk 33
+        versionCode 1
+        versionName "1.0"
+
+        manifestPlaceholders += [
+                des      : "LTW Renderer",
+                renderer : "LTW:libltw.so:/libltw.so",
+                boatEnv  : "LIBGL_ES=3:POJAV_RENDERER=opengles3_ltw:MESA_GL_VERSION_OVERRIDE=4.6",
+                pojavEnv : "LIBGL_ES=3:POJAV_RENDERER=opengles3_ltw:MESA_GL_VERSION_OVERRIDE=4.6",
+                minMCVer : "1.17",
+                maxMCVer : ""
+        ]
+    }
+
+    signingConfigs {
+        release {
+            if (ltwKeystorePath != null) {
+                storeFile file(ltwKeystorePath)
+                storePassword ltwKeystorePassword
+                keyAlias ltwKeyAlias
+                keyPassword ltwKeyPassword != null ? ltwKeyPassword : ltwKeystorePassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            signingConfig ltwKeystorePath != null ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    implementation project(path: ':ltw')
+}

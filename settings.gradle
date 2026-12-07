@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 rootProject.name = "GL4ES-Wrapper"
 include ':ltw'
 include ':wrapper'
+include ':renderer-plugin'

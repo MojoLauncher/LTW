@@ -10,9 +10,12 @@
 #include <GLES3/gl3.h>
 #include <string.h>
 #include <stdio.h>
+#include <time.h>
 #include "string_utils.h"
 #include "egl.h"
 #include "proc.h"
+#include "stats.h"
+#include "telemetry_writer.h"
 
 typedef struct {
     GLenum shader_type;
@@ -128,7 +131,16 @@ void glLinkProgram(GLuint program) {
         goto fallthrough;
     }
     es3_functions.glShaderSource(patched_shader, 1, &const_source, NULL);
+    struct timespec compile_start, compile_end;
+    clock_gettime(CLOCK_MONOTONIC, &compile_start);
     es3_functions.glCompileShader(patched_shader);
+    clock_gettime(CLOCK_MONOTONIC, &compile_end);
+    int64_t compile_ns = (int64_t)(compile_end.tv_sec - compile_start.tv_sec) * 1000000000LL +
+                         (int64_t)(compile_end.tv_nsec - compile_start.tv_nsec);
+    ltw_stats_count_shader_compile(compile_ns);
+    if(ltw_telemetry_active() && compile_ns > 50000000LL) {
+        ltw_telemetry_add_event(LTW_EVENT_SHADER_COMPILE_SLOW, (uint32_t)(compile_ns / 1000000LL));
+    }
     free(new_source);
     GLint compileStatus;
     es3_functions.glGetShaderiv(patched_shader, GL_COMPILE_STATUS, &compileStatus);
@@ -181,17 +193,11 @@ void glShaderSource(GLuint shader, GLsizei count, const GLchar *const*string, co
         return;
     }
 
-    size_t target_length = 0;
-#define SRC_LEN(x) length != NULL ? length[x] : strlen(string[x])
-    for(GLsizei i = 0; i < count; i++) target_length += SRC_LEN(i);
-    GLchar* target_string = malloc((target_length + 1) * sizeof(GLchar));
-    size_t offset = 0;
-    for(GLsizei i = 0; i < count; i++) {
-        memcpy(&target_string[offset], string[i], SRC_LEN(i));
+    GLchar* target_string = concat_shader_sources(count, string, length);
+    if(target_string == NULL) {
+        printf("LTWShdrWp: failed to concatenate source of shader %u\n", shader);
+        return;
     }
-    target_string[target_length] = 0;
-
-#undef SRC_LEN
     GLchar* new_source = optimize_shader(target_string, shader_info->shader_type, 460, current_context->shader_version);
     if(shader_info->source != NULL) free((void*)shader_info->source);
     if(!new_source) {

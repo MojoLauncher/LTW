@@ -3,15 +3,31 @@ project(LTW VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 
+if(NOT CMAKE_BUILD_TYPE)
+	set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
+include(CheckIPOSupported)
+check_ipo_supported(RESULT ltw_ipo_supported OUTPUT ltw_ipo_error)
+if(ltw_ipo_supported)
+	set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
+else()
+	message(WARNING "LTO not supported: ${ltw_ipo_error}")
+endif()
+
+if(ANDROID AND ANDROID_ABI STREQUAL "armeabi-v7a")
+	add_compile_options(-mfpu=neon)
+endif()
+
 find_package(Git QUIET)
 
-add_library(ltw SHARED basevertex.c blending.c egl.c framebuffer.c env.c glformats.c license_notice.c main.c multidraw.c of_buffer_copier.c proc.c query.c shader_wrapper.c string_utils.c stubs.c unpack.c vertexattrib.c)
+add_library(ltw SHARED basevertex.c blending.c config.c egl.c framebuffer.c env.c glformats.c license_notice.c ltwlog.c main.c multidraw.c of_buffer_copier.c proc.c query.c shader_wrapper.c stats.c streamring.c string_utils.c stubs.c telemetry.c telemetry_writer.c texcache.c unpack.c vertexattrib.c)
 include_directories("${CMAKE_SOURCE_DIR}")
 add_subdirectory(unordered_map)
 add_subdirectory(vgpu_shaderconv)
 add_subdirectory(glsl_optimizer)
 
-target_link_options(ltw PUBLIC  -Wl,--version-script=${CMAKE_SOURCE_DIR}/version.script -ffunction-sections -fdata-sections -flto -Wl,--gc-sections)
+target_link_options(ltw PUBLIC  -Wl,--version-script=${CMAKE_SOURCE_DIR}/version.script -ffunction-sections -fdata-sections -Wl,--gc-sections)
 
 string(TIMESTAMP BUILD_DATE "%d.%m.%y")
 target_compile_definitions(ltw PRIVATE BUILD_DATE="${BUILD_DATE}")

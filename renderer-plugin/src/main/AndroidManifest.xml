@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+
+    <application
+        android:allowBackup="false"
+        android:label="@string/app_name"
+        android:supportsRtl="true">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <meta-data
+            android:name="fclPlugin_V2"
+            android:resource="@string/config" />
+
+        <meta-data
+            android:name="title_gl_version"
+            android:resource="@string/title_gl_version" />
+        <meta-data
+            android:name="title_noerror"
+            android:resource="@string/title_noerror" />
+        <meta-data
+            android:name="title_debug"
+            android:resource="@string/title_debug" />
+        <meta-data
+            android:name="title_timer_query"
+            android:resource="@string/title_timer_query" />
+        <meta-data
+            android:name="title_stats"
+            android:resource="@string/title_stats" />
+        <meta-data
+            android:name="title_stats_interval"
+            android:resource="@string/title_stats_interval" />
+        <meta-data
+            android:name="title_ring_mb"
+            android:resource="@string/title_ring_mb" />
+        <meta-data
+            android:name="title_texcache"
+            android:resource="@string/title_texcache" />
+        <meta-data
+            android:name="title_drawbuffer_cache"
+            android:resource="@string/title_drawbuffer_cache" />
+        <meta-data
+            android:name="title_stream_ring"
+            android:resource="@string/title_stream_ring" />
+        <meta-data
+            android:name="title_glerror_watch"
+            android:resource="@string/title_glerror_watch" />
+
+        <meta-data
+            android:name="fclPlugin"
+            android:value="true" />
+        <meta-data
+            android:name="des"
+            android:value="${des}" />
+        <meta-data
+            android:name="renderer"
+            android:value="${renderer}" />
+        <meta-data
+            android:name="boatEnv"
+            android:value="${boatEnv}" />
+        <meta-data
+            android:name="pojavEnv"
+            android:value="${pojavEnv}" />
+        <meta-data
+            android:name="minMCVer"
+            android:value="${minMCVer}" />
+        <meta-data
+            android:name="maxMCVer"
+            android:value="${maxMCVer}" />
+
+    </application>
+
+</manifest>

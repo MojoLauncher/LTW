@@ -3,3 +3,4 @@
 /shelf/
 /workspace.xml
 local.properties
+tools/__pycache__/

@@ -1,0 +1,73 @@
+name: Build LTW APK
+
+on:
+  push:
+    branches: [ master, 'vibe/**' ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Install pinned NDK and CMake
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" --install "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
+
+      - name: Decode signing keystore (optional, from secrets)
+        env:
+          LTW_KEYSTORE_BASE64: ${{ secrets.LTW_KEYSTORE_BASE64 }}
+          LTW_KEYSTORE: ${{ runner.temp }}/ltw.keystore
+        run: |
+          if [ -n "$LTW_KEYSTORE_BASE64" ]; then
+            echo "$LTW_KEYSTORE_BASE64" | base64 -d > "$LTW_KEYSTORE"
+            echo "LTW_KEYSTORE=$LTW_KEYSTORE" >> "$GITHUB_ENV"
+          else
+            echo "No LTW_KEYSTORE_BASE64 secret found; the APK will be signed with the debug key."
+          fi
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Host unit tests
+        run: sh tests/run_host_tests.sh
+
+      - name: Build APK and AAR
+        run: ./gradlew :wrapper:assembleRelease :ltw:assembleRelease :renderer-plugin:assembleRelease --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: |
+          cp wrapper/build/outputs/apk/release/wrapper-release.apk LTW-release.apk
+          cp renderer-plugin/build/outputs/apk/release/renderer-plugin-release.apk LTW-RendererPlugin-release.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LTW-APK
+          path: LTW-release.apk
+          if-no-files-found: error
+
+      - name: Upload AAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LTW-AAR
+          path: ltw/build/outputs/aar/ltw-release.aar
+          if-no-files-found: error
+
+      - name: Upload renderer plugin APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LTW-RendererPlugin-APK
+          path: LTW-RendererPlugin-release.apk
+          if-no-files-found: error
