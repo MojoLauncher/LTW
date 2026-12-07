@@ -1,0 +1,91 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdbool.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include "telemetry.h"
+#include "telemetry_writer.h"
+
+bool env_istrue(const char* name) {
+    (void) name;
+    return false;
+}
+
+void ltw_stats_fill_counters(telemetry_counters_t *out) {
+    memset(out, 0, sizeof(*out));
+}
+
+static int failures = 0;
+
+#define CHECK(cond, msg)                                                       \
+    do {                                                                       \
+        if(!(cond)) {                                                          \
+            printf("FAIL: %s (line %d)\n", msg, __LINE__);                     \
+            failures++;                                                        \
+        }                                                                      \
+    } while(0)
+
+static void test_tick_writes_json_and_removes_temp(void) {
+    const char* dir = "/tmp/ltw_telemetry_test";
+    mkdir(dir, 0755);
+    char path[256], tmp[300];
+    snprintf(path, sizeof(path), "%s/telemetry.json", dir);
+    snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+    unlink(path);
+    unlink(tmp);
+    setenv("LTW_TELEMETRY_FILE", path, 1);
+
+    for(int i = 0; i < 30; i++) ltw_telemetry_record_frame(16000);
+    ltw_telemetry_record_frame(90000);
+    ltw_telemetry_add_self_overhead(300);
+    telemetry_counters_t counters;
+    memset(&counters, 0, sizeof(counters));
+    counters.draw_calls = 4242;
+
+    ltw_telemetry_writer_tick(&counters, 500);
+
+    struct stat st;
+    CHECK(stat(path, &st) == 0, "tick: json file written");
+    CHECK(stat(tmp, &st) != 0, "tick: temp file renamed away");
+
+    FILE* f = fopen(path, "rb");
+    CHECK(f != NULL, "tick: json readable");
+    if(f) {
+        char buf[LTW_TELEMETRY_JSON_SIZE];
+        size_t len = fread(buf, 1, sizeof(buf) - 1, f);
+        buf[len] = '\0';
+        fclose(f);
+        CHECK(strstr(buf, "\"draw_calls\":4242") != NULL, "tick: counters present");
+        CHECK(strstr(buf, "\"avg_fps\"") != NULL, "tick: summary present");
+        CHECK(strstr(buf, "\"interval_ms\":500") != NULL, "tick: interval present");
+        const char* fps_key = strstr(buf, "\"avg_fps\":");
+        CHECK(fps_key != NULL, "tick: parseable avg_fps");
+        if(fps_key) {
+            double fps = strtod(fps_key + strlen("\"avg_fps\":"), NULL);
+            CHECK(fps > 54.0 && fps < 55.0, "tick: avg_fps plausible");
+        }
+    }
+    unlink(path);
+}
+
+static void test_tick_no_path_is_noop(void) {
+    setenv("LTW_TELEMETRY_FILE", "", 1);
+    telemetry_counters_t counters;
+    memset(&counters, 0, sizeof(counters));
+    ltw_telemetry_record_frame(16000);
+    ltw_telemetry_writer_tick(&counters, 500);
+    CHECK(1, "noop: no crash with empty path");
+}
+
+int main(void) {
+    test_tick_writes_json_and_removes_temp();
+    test_tick_no_path_is_noop();
+    if(failures) {
+        printf("%d telemetry writer test(s) failed\n", failures);
+        return 1;
+    }
+    printf("all telemetry writer tests passed\n");
+    return 0;
+}

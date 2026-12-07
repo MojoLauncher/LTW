@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include <GLES3/gl3.h>
 #include "libraryinternal.h"
+#include "telemetry.h"
 
 INTERNAL bool ltw_stats_enabled(void);
 INTERNAL void ltw_stats_frame(void);
@@ -24,5 +25,7 @@ INTERNAL void ltw_stats_count_texcache_miss(void);
 INTERNAL void ltw_stats_count_drawbuffers_saved(void);
 INTERNAL bool ltw_glerror_watch(void);
 INTERNAL void ltw_stats_gl_error(GLenum err);
+INTERNAL void ltw_stats_count_shader_compile(int64_t ns);
+INTERNAL void ltw_stats_fill_counters(telemetry_counters_t *out);
 
 #endif //LTW_STATS_H

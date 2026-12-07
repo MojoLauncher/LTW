@@ -6,6 +6,7 @@
 
 #include "stats.h"
 #include "env.h"
+#include "telemetry_writer.h"
 #include <stdio.h>
 #include <time.h>
 #include <stdatomic.h>
@@ -24,6 +25,8 @@ static atomic_ullong stats_texcache_hits;
 static atomic_ullong stats_texcache_misses;
 static atomic_ullong stats_drawbuffers_saved;
 static atomic_ullong stats_gl_errors;
+static atomic_ullong stats_shader_compiles;
+static atomic_ullong stats_shader_compile_ns;
 static GLenum stats_gl_error_last;
 static int64_t stats_window_ns = STATS_DEFAULT_WINDOW_NS;
 static int64_t stats_window_start;
@@ -100,6 +103,28 @@ void ltw_stats_gl_error(GLenum err) {
     if(!glerror_watch) return;
     stats_gl_errors++;
     stats_gl_error_last = err;
+}
+
+void ltw_stats_count_shader_compile(int64_t ns) {
+    if(!stats_enabled && !ltw_telemetry_active()) return;
+    if(ns <= 0) return;
+    stats_shader_compiles++;
+    stats_shader_compile_ns += (uint64_t) ns;
+}
+
+void ltw_stats_fill_counters(telemetry_counters_t *out) {
+    memset(out, 0, sizeof(*out));
+    out->draw_calls = stats_draws;
+    out->shader_compiles = stats_shader_compiles;
+    out->shader_compile_us = stats_shader_compile_ns / 1000;
+    out->uploads = stats_uploads;
+    out->upload_bytes = stats_upload_bytes;
+    out->texcache_hits = stats_texcache_hits;
+    out->texcache_misses = stats_texcache_misses;
+    out->drawbuffers_saved = stats_drawbuffers_saved;
+    out->gl_errors = stats_gl_errors;
+    out->ring_waits = stats_ring_waits;
+    out->ring_fallbacks = stats_ring_fallbacks;
 }
 
 static int64_t stats_now_ns(void) {
