@@ -19,6 +19,7 @@
 #include "unpack.h"
 #include "libraryinternal.h"
 #include "env.h"
+#include "texcache.h"
 
 #if defined(GIT_HASH) && defined(GIT_BRANCH)
 #define GL_VERSION_STRING "%u.%u OpenLTW git-" GIT_HASH " [" GIT_BRANCH "] (" BUILD_DATE ")"
@@ -194,6 +195,8 @@ void glTexImage2D(GLenum target, GLint level, GLint internalformat, GLsizei widt
     if(data == NULL) {
         make_format_non_generic(&internalformat, &type, &format);
         pick_store_format(&internalformat, &type, &format);
+        GLuint bound_texture = texcache_tracked_binding(target);
+        if(bound_texture) texcache_record(bound_texture, level, internalformat);
         es3_functions.glTexImage2D(target, level, internalformat, width, height, border, format, type, data);
         return;
     }
@@ -203,6 +206,8 @@ void glTexImage2D(GLenum target, GLint level, GLint internalformat, GLsizei widt
     bool trivially_generic = !make_format_non_generic(&internalformat, &type, &format);
     bool trivial_upload_params = !current_context->unpack.swap_bytes;
     if(trivial_upload_params && trivially_generic && is_unpack_compatible(internalformat, format, type)) {
+        GLuint bound_texture = texcache_tracked_binding(target);
+        if(bound_texture) texcache_record(bound_texture, level, internalformat);
         apply_unpack_state_to_hw(&current_context->unpack);
         es3_functions.glTexImage2D(target, level, internalformat, width, height, border, format, type, data);
         return;
@@ -210,6 +215,8 @@ void glTexImage2D(GLenum target, GLint level, GLint internalformat, GLsizei widt
 
     // Otherwise, try converting
     pick_store_format(&internalformat, &type, &format);
+    GLuint bound_texture = texcache_tracked_binding(target);
+    if(bound_texture) texcache_record(bound_texture, level, internalformat);
     GLvoid* newdata = NULL;
     convert_texture2d(ogtype, ogformat, width, height, data, type, format, &newdata);
     if(newdata == NULL) {
@@ -289,7 +296,17 @@ static void make_depthtex_nearest(GLenum target, GLenum pname, GLint *param) {
     if(!current_context->es31) return;
     if(pname != GL_TEXTURE_MIN_FILTER && pname != GL_TEXTURE_MAG_FILTER) return;
     GLint depth_type = GL_NONE;
-    es3_functions.glGetTexLevelParameteriv(target, 0, GL_TEXTURE_DEPTH_TYPE, &depth_type);
+    GLuint bound_texture = texcache_tracked_binding(target);
+    tex_desc_t* desc = bound_texture ? texcache_get(bound_texture, 0, true) : NULL;
+    if(desc && desc->known_depth) {
+        depth_type = desc->depth_type;
+    }else {
+        es3_functions.glGetTexLevelParameteriv(target, 0, GL_TEXTURE_DEPTH_TYPE, &depth_type);
+        if(desc) {
+            desc->depth_type = depth_type != GL_NONE;
+            desc->known_depth = 1;
+        }
+    }
     if(depth_type != GL_NONE) {
         *param = GL_NEAREST;
     }
@@ -567,7 +584,16 @@ void glDepthRange(GLdouble nearVal,
 
 void glDeleteTextures(GLsizei n, const GLuint *textures) {
     if(!current_context) return;
+    for(GLsizei i = 0; i < n; i++) {
+        texcache_invalidate(textures[i]);
+    }
     es3_functions.glDeleteTextures(n, textures);
+}
+
+void glBindTexture(GLenum target, GLuint texture) {
+    if(!current_context) return;
+    es3_functions.glBindTexture(target, texture);
+    texcache_track_binding(target, texture);
 }
 
 static bool buf_tex_trigger = false;

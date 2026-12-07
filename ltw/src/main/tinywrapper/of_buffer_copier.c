@@ -11,6 +11,7 @@
 #include "glformats.h"
 #include "GL/gl.h"
 #include "main.h"
+#include "texcache.h"
 
 
 #define LOGI(...) printf(__VA_ARGS__);
@@ -129,7 +130,17 @@ void glTexSubImage2D(GLenum target,
 
     // TODO: store this in LTW
     GLint internalformat;
-    es3_functions.glGetTexLevelParameteriv(target, level, GL_TEXTURE_INTERNAL_FORMAT, &internalformat);
+    GLuint bound_texture = texcache_tracked_binding(target);
+    tex_desc_t* texdesc = bound_texture ? texcache_get(bound_texture, level, true) : NULL;
+    if(texdesc && texdesc->known_format) {
+        internalformat = texdesc->internalformat;
+    }else {
+        es3_functions.glGetTexLevelParameteriv(target, level, GL_TEXTURE_INTERNAL_FORMAT, &internalformat);
+        if(texdesc) {
+            texdesc->internalformat = internalformat;
+            texdesc->known_format = 1;
+        }
+    }
 
     // Check if this upload is already compatible
     bool trivial_upload_params = !current_context->unpack.swap_bytes;
