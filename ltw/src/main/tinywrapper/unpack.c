@@ -255,8 +255,9 @@ void glPixelStoref( 	GLenum pname,
         case GL_UNPACK_SKIP_IMAGES:
             current_context->unpack.skip_images = (GLint) param;
             break;
-        case GL_PACK_ALIGNMENT:
+        case GL_UNPACK_ALIGNMENT:
             current_context->unpack.alignment = (GLint) param;
+            break;
         default:
             es3_functions.glPixelStorei(pname, (GLint) param);
     }
@@ -286,8 +287,9 @@ void glPixelStorei( 	GLenum pname,
         case GL_UNPACK_SKIP_IMAGES:
             current_context->unpack.skip_images = (GLint) param;
             break;
-        case GL_PACK_ALIGNMENT:
+        case GL_UNPACK_ALIGNMENT:
             current_context->unpack.alignment = (GLint) param;
+            break;
         default:
             es3_functions.glPixelStorei(pname, (GLint) param);
     }
