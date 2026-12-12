@@ -160,7 +160,7 @@ void glTexSubImage2D(GLenum target,
             return;
         }
         convert_texture2d(type, format, width, height, pbodata, tgtype, tgformat, &newdata);
-        glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
+        es3_functions.glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
         if(newdata == NULL) {
             printf("LTW WARN: did not convert %x %x -> %x %x, upload skipped\n", type, format, tgtype, tgformat);
             return;
