@@ -211,7 +211,30 @@ void glTexImage2D(GLenum target, GLint level, GLint internalformat, GLsizei widt
     // Otherwise, try converting
     pick_store_format(&internalformat, &type, &format);
     GLvoid* newdata = NULL;
-    convert_texture2d(ogtype, ogformat, width, height, data, type, format, &newdata);
+    GLint unpack_pbo = 0;
+    glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, &unpack_pbo);
+    void* src = NULL;
+    void* mapped = NULL;
+    if(unpack_pbo) {
+        GLint64 size = 0;
+        es3_functions.glGetBufferParameteri64v(GL_PIXEL_UNPACK_BUFFER, GL_BUFFER_SIZE, &size);
+        GLintptr offset = (GLintptr) data;
+        if(size <= 0 || offset < 0 || (GLint64)offset > size) {
+            printf("LTW WARN: invalid PBO offset, skipping upload\n");
+            return;
+        }
+        mapped = glMapBufferRange(GL_PIXEL_UNPACK_BUFFER, offset, (GLsizeiptr)(size-offset), GL_MAP_READ_BIT);
+        if(!mapped) {
+            printf("LTW WARN: failed to map PBO, skipping upload\n");
+            return;
+        }
+        src = mapped;
+    }
+    convert_texture2d(ogtype, ogformat, width, height, src, type, format, &newdata);
+    if(mapped) {
+        es3_functions.glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
+        glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+    }
     if(newdata == NULL) {
         printf("LTW WARN: did not convert %x %x -> %x %x, initializing with no data\n", ogtype, ogformat, type, format);
         es3_functions.glTexImage2D(target, level, internalformat, width, height, 0, format, type, NULL);
@@ -220,6 +243,7 @@ void glTexImage2D(GLenum target, GLint level, GLint internalformat, GLsizei widt
         es3_functions.glTexImage2D(target, level, internalformat, width, height, 0, format, type, newdata);
         free(newdata);
     }
+    if(unpack_pbo) glMapBuffer(GL_PIXEL_UNPACK_BUFFER, unpack_pbo);
 }
 
 // This is dumb but might be enough for our usecases
