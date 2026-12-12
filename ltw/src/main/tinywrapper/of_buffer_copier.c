@@ -150,13 +150,22 @@ void glTexSubImage2D(GLenum target,
     if (unpackPBOid != 0) {
         GLint64 bufferSize = 0;
         es3_functions.glGetBufferParameteri64v(GL_PIXEL_UNPACK_BUFFER, GL_BUFFER_SIZE, &bufferSize);
-        pbodata = glMapBufferRange(GL_PIXEL_UNPACK_BUFFER,0,bufferSize,GL_MAP_READ_BIT);
-        glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+        if(bufferSize <= 0 || (GLintptr) data < 0 || (GLint64) data > bufferSize) {
+            printf("LTW WARN: invalid PBO offset, upload skipped\n");
+            return;
+        }
+        pbodata = glMapBufferRange(GL_PIXEL_UNPACK_BUFFER,(GLintptr) data,bufferSize,GL_MAP_READ_BIT);
+        if(!pbodata) {
+            printf("LTW WARN: failed to map PBO, upload skipped \n");
+            return;
+        }
         convert_texture2d(type, format, width, height, pbodata, tgtype, tgformat, &newdata);
+        glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
         if(newdata == NULL) {
             printf("LTW WARN: did not convert %x %x -> %x %x, upload skipped\n", type, format, tgtype, tgformat);
             return;
         }
+        glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
         apply_default_state_to_hw();
         es3_functions.glTexSubImage2D(target, level, xoffset, yoffset, width, height, tgformat, tgtype, newdata);
         free(newdata);
