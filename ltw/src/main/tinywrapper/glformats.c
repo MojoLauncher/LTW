@@ -484,7 +484,7 @@ INTERNAL void convert_texture2d(GLenum type, GLenum format, GLuint width, GLuint
 
     unpack_state_t *state = &current_context->unpack;
 
-    *outdata = malloc(width * height * color_channels_in * num_channel_bits(outtype));
+    *outdata = malloc((size_t)width * height * color_channels_out * num_channel_bits(outtype));
     GLuint unpack_row_length = current_context->unpack.row_length;
     if(unpack_row_length == 0) unpack_row_length = width;
     // Vintage Story BGRA uploads
