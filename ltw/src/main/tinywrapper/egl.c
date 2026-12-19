@@ -15,6 +15,9 @@ unordered_map* context_map;
 EGLContext (*host_eglCreateContext)(EGLDisplay dpy, EGLConfig config, EGLContext share_context, const EGLint *attrib_list);
 EGLBoolean (*host_eglDestroyContext)(EGLDisplay dpy, EGLContext ctx);
 EGLBoolean (*host_eglMakeCurrent) (EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGLContext ctx);
+EGLBoolean (*host_eglBindAPI) (EGLenum api);
+EGLBoolean (*host_eglChooseConfig) (EGLDisplay dpy, EGLint const * attrib_list, EGLConfig * configs, EGLint config_size, EGLint * num_config);
+EGLBoolean (*host_eglGetConfigAttrib) (EGLDisplay dpy, EGLConfig config, EGLint attr, EGLint * value);
 
 void init_egl() {
     context_map = alloc_intmap();
@@ -271,3 +274,22 @@ EGLBoolean eglMakeCurrent (EGLDisplay dpy, EGLSurface draw, EGLSurface read, EGL
     current_context = tw_context;
     return EGL_TRUE;
 }
+
+EGLBoolean eglBindAPI (EGLenum api) {
+    // We always use GLES context
+    return host_eglBindAPI(EGL_OPENGL_ES_API);
+}
+
+EGLBoolean eglChooseConfig (EGLDisplay dpy, EGLint const * attrib_list, EGLConfig * configs, EGLint config_size, EGLint * num_config) {
+    // TODO
+    return false;
+}
+
+EGLBoolean eglGetConfigAttrib (EGLDisplay dpy, EGLConfig config, EGLint attr, EGLint * value) {
+    // TODO
+    return false;
+}
+
+
+
+

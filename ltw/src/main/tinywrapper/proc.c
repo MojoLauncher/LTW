@@ -69,6 +69,9 @@ eglMustCastToProperFunctionPointerType eglGetProcAddress(const char *procname) {
         if(!strcmp("eglCreateContext", procname)) return (eglMustCastToProperFunctionPointerType) eglCreateContext;
         if(!strcmp("eglDestroyContext", procname)) return (eglMustCastToProperFunctionPointerType) eglDestroyContext;
         if(!strcmp("eglMakeCurrent", procname)) return (eglMustCastToProperFunctionPointerType) eglMakeCurrent;
+        if(!strcmp("eglBindAPI", procname)) return (eglMustCastToProperFunctionPointerType) eglBindAPI;
+        if(!strcmp("eglChooseConfig", procname)) return (eglMustCastToProperFunctionPointerType) eglChooseConfig;
+        if(!strcmp("eglGetConfigAttrib", procname)) return (eglMustCastToProperFunctionPointerType) eglGetConfigAttrib;
     }
     // If the function doesn't start with "gl", don't even bother, pass through immediately.
     if(strncmp(procname, "gl", 2) != 0) goto fallback;
