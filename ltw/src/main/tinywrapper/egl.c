@@ -27,6 +27,9 @@ void init_egl() {
             "eglDestroyContext");
     host_eglMakeCurrent = (EGLBoolean (*)(EGLDisplay, EGLSurface, EGLSurface,
                                           EGLContext)) host_eglGetProcAddress("eglMakeCurrent");
+    host_eglBindAPI = (EGLBoolean (*)(EGLenum api)) host_eglGetProcAddress("eglBindAPI");
+    host_eglChooseConfig = (EGLBoolean (*)(EGLDisplay dpy, EGLint const * attrib_list, EGLConfig * configs, EGLint config_size, EGLint * num_config)) host_eglGetProcAddress("eglChooseConfig");
+    host_eglGetConfigAttrib = (EGLBoolean (*)(EGLDisplay dpy, EGLConfig config, EGLint attr, EGLint * value)) host_eglGetProcAddress("eglGetConfigAttrib");
 }
 
 static bool init_context(context_t* tw_context) {
