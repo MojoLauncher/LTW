@@ -290,6 +290,34 @@ EGLBoolean eglGetConfigAttrib (EGLDisplay dpy, EGLConfig config, EGLint attr, EG
     return false;
 }
 
+// Other EGL entrypoints
+#include <EGL/eglext.h>
+
+#define EGL_WRAPPER(ret, name, params, args) \
+    ret (*host_##name) params; \
+    EGLAPI ret EGLAPIENTRY name params { \
+        if (host_##name == NULL) { \
+            host_##name = (ret (*) params) host_eglGetProcAddress(#name); \
+            if (host_##name == NULL) host_##name = (ret (*) params) resolve_stub(#name); \
+        } \
+        return host_##name args; \
+    }
+
+#define EGL_WRAPPER_VOID(name, params, args) \
+    void (*host_##name) params; \
+    EGLAPI void EGLAPIENTRY name params { \
+        if (host_##name == NULL) { \
+            host_##name = (void (*) params) host_eglGetProcAddress(#name); \
+            if (host_##name == NULL) host_##name = (void (*) params) resolve_stub(#name); \
+        } \
+        host_##name args; \
+    }
+
+#include "egl_entrypoints.h"
+
+#undef EGL_WRAPPER
+#undef EGL_WRAPPER_VOID
+
 
 
 

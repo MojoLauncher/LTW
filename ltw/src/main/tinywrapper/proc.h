@@ -22,5 +22,6 @@ typedef struct {
 
 extern eglMustCastToProperFunctionPointerType (*host_eglGetProcAddress)(const char *procname);
 extern es3_functions_t es3_functions;
+extern void* resolve_stub(const char* procname);
 
 #endif //POJAVLAUNCHER_PROC_H
