@@ -235,9 +235,86 @@ static void init_incontext(context_t* tw_context) {
     es3_functions.glGenBuffers(1, &tw_context->multidraw_element_buffer);
 }
 
+typedef struct {
+    EGLint debug;
+    EGLint robust;
+    EGLint notif_strategy;
+} ltw_contextattrs;
+
+bool get_context_host_attribs(const EGLint* attrib_list, ltw_contextattrs* attrs) {
+    EGLint major = 1, minor = 0, profile = 0, fc = 0;
+    for(EGLint i = 0; attrib_list[i] != EGL_NONE; i += 2) {
+        EGLint attr_value = attrib_list[i + 1];
+        switch (attrib_list[i]) {
+            case EGL_CONTEXT_MAJOR_VERSION: major = attr_value; break;
+            case EGL_CONTEXT_MINOR_VERSION: minor = attr_value; break;
+            case EGL_CONTEXT_OPENGL_FORWARD_COMPATIBLE: fc = attr_value; break;
+            case EGL_CONTEXT_OPENGL_PROFILE_MASK: profile = attr_value; break;
+            case EGL_CONTEXT_OPENGL_DEBUG: attrs->debug = attr_value; break;
+            case EGL_CONTEXT_OPENGL_ROBUST_ACCESS: attrs->robust = attr_value; break;
+            case EGL_CONTEXT_OPENGL_RESET_NOTIFICATION_STRATEGY: attrs->notif_strategy = attr_value; break;
+            default:
+                printf("LTW: not creating context: unknown attrib %x\n", (int) attrib_list[i]);
+                break;
+        }
+    }
+
+    bool version_wrong = major > 4 || minor < 0 || (major == 4 && minor > 6) || (major == 3 && minor > 3);
+
+    if(version_wrong) return false;
+
+    bool version_too_old = major < 3;
+    bool version_requires_fc = major == 3 && minor < 2;
+    bool version_requires_core = (major == 3 && minor >= 2) || major > 3;
+    bool version_core_only = profile == EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT;
+
+    if(version_too_old || (version_requires_fc && !fc) || (version_requires_core && !version_core_only)) {
+        printf("LTW: not creating context: only GL 3.0+ FC/GL 3.2+ Core Profile is supported (requested OpenGL %i.%i fc:%i, core:%i)\n",
+               (int) major, (int) minor, (int) fc, (int) version_core_only);
+        return false;
+    }
+    return true;
+}
+
 EGLContext eglCreateContext(EGLDisplay dpy, EGLConfig config, EGLContext share_context, const EGLint *attrib_list) {
-    EGLContext phys_context = host_eglCreateContext(dpy, config, share_context, attrib_list);
+    ltw_contextattrs attrs = {
+            .debug = EGL_FALSE,
+            .notif_strategy = EGL_NO_RESET_NOTIFICATION,
+            .robust = EGL_FALSE
+    };
+
+    get_context_host_attribs(attrib_list, &attrs);
+
+    EGLint last_unpopulated_id = 4;
+    EGLint ltw_attribs[] = {
+            EGL_CONTEXT_MAJOR_VERSION, 3,
+            EGL_CONTEXT_MINOR_VERSION, 2,
+            EGL_NONE, EGL_NONE,
+            EGL_NONE, EGL_NONE,
+            EGL_NONE, EGL_NONE,
+            EGL_NONE
+    };
+    EGLint *minor_version_attrib = &ltw_attribs[3];
+
+#define ADD_ATTRIB(name, var, default)     \
+if(attrs.var != default) { \
+    ltw_attribs[last_unpopulated_id++] = name; \
+    ltw_attribs[last_unpopulated_id++] = attrs.var; \
+}
+    ADD_ATTRIB(EGL_CONTEXT_OPENGL_DEBUG, debug, EGL_FALSE)
+    ADD_ATTRIB(EGL_CONTEXT_OPENGL_ROBUST_ACCESS, robust, EGL_FALSE)
+    ADD_ATTRIB(EGL_CONTEXT_OPENGL_RESET_NOTIFICATION_STRATEGY, notif_strategy, EGL_NO_RESET_NOTIFICATION)
+#undef ADD_ATTRIB
+
+    EGLContext phys_context = EGL_NO_CONTEXT;
+    while(phys_context == EGL_NO_CONTEXT && *minor_version_attrib > 0) {
+        printf("LTW: trying OpenGL ES 3.%i\n", *minor_version_attrib);
+        phys_context = host_eglCreateContext(dpy, config, share_context, ltw_attribs);
+        (*minor_version_attrib) -= 1;
+    }
     if(phys_context == EGL_NO_CONTEXT) return phys_context;
+
+
     context_t* tw_context = calloc(1, sizeof(context_t));
     if(tw_context == NULL || !init_context(tw_context)) {
         if(tw_context) free(tw_context);
@@ -281,13 +358,73 @@ EGLBoolean eglBindAPI (EGLenum api) {
 }
 
 EGLBoolean eglChooseConfig (EGLDisplay dpy, EGLint const * attrib_list, EGLConfig * configs, EGLint config_size, EGLint * num_config) {
-    // TODO
-    return false;
+    EGLint config_len = 0;
+    EGLint config_required_entries = 1;
+
+    for(config_len = 0;; config_len += 2) {
+        EGLint config_entry = attrib_list[config_len];
+        if(config_entry == EGL_NONE) break;
+        if(config_entry == EGL_RENDERABLE_TYPE) config_required_entries -= 1;
+    }
+
+    EGLint new_attribs[config_len + (config_required_entries * 2) + 1];
+    EGLint confid;
+    for(confid = 0; confid < config_len; confid += 2) {
+        EGLint config_param = attrib_list[confid];
+        if(config_param == EGL_NONE) break;
+        new_attribs[confid] = config_param;
+
+        EGLint config_value = attrib_list[confid + 1];
+        switch (config_param) {
+            case EGL_CONFORMANT:
+            case EGL_RENDERABLE_TYPE:
+                config_value = EGL_OPENGL_ES3_BIT;
+                break;
+        }
+        new_attribs[confid + 1] = config_value;
+    }
+
+    if(config_required_entries > 0) {
+        new_attribs[confid++] = EGL_RENDERABLE_TYPE;
+        new_attribs[confid++] = EGL_OPENGL_ES3_BIT;
+        config_required_entries -= 1;
+    }
+
+    new_attribs[confid] = EGL_NONE;
+
+    printf("choose config source:\n");
+    for(EGLint i = 0;; i += 2) {
+        if(attrib_list[i] == EGL_NONE) {
+            printf("END\n");
+            break;
+        }
+        printf("%x %x\n",attrib_list[i], attrib_list[i+1]);
+    }
+
+    printf("choose config target:\n");
+    for(EGLint i = 0;; i += 2) {
+        if(new_attribs[i] == EGL_NONE) {
+            printf("END\n");
+            break;
+        }
+        printf("%x %x\n", new_attribs[i], new_attribs[i+1]);
+    }
+
+    return host_eglChooseConfig(dpy, new_attribs, configs, config_size, num_config);
 }
 
 EGLBoolean eglGetConfigAttrib (EGLDisplay dpy, EGLConfig config, EGLint attr, EGLint * value) {
-    // TODO
-    return false;
+    if(!host_eglGetConfigAttrib(dpy, config, attr, value)) return false;
+    switch(attr) {
+        case EGL_RENDERABLE_TYPE:
+        case EGL_CONFORMANT:
+            if(((*value) & EGL_OPENGL_ES3_BIT) == EGL_OPENGL_ES3_BIT) {
+                *value = EGL_OPENGL_BIT;
+            } else {
+                *value = 0;
+            }
+    }
+    return true;
 }
 
 // Other EGL entrypoints
