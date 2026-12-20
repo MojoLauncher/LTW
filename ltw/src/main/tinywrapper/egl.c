@@ -7,6 +7,7 @@
 #include "unordered_map/int_hash.h"
 #include "string_utils.h"
 #include "env.h"
+#include <EGL/eglext.h>
 #include <string.h>
 
 thread_local context_t *current_context;
@@ -246,15 +247,37 @@ typedef struct {
 
 bool get_context_host_attribs(const EGLint* attrib_list, ltw_contextattrs* attrs) {
     EGLint major = 1, minor = 0, profile = 0, fc = 0;
+    EGLint fc_set = 0, debug_set = 0, robust_set = 0;
+
+    const EGLint all_context_flags = EGL_CONTEXT_OPENGL_DEBUG_BIT_KHR | EGL_CONTEXT_OPENGL_FORWARD_COMPATIBLE_BIT_KHR | EGL_CONTEXT_OPENGL_ROBUST_ACCESS_BIT_KHR;
+
+#define SET_NON_CONFLICTING(var, trace, value) { \
+    if((trace) && (var) != (value)) { \
+        printf("LTW: not creating context: conflicting value for " #var "\n"); \
+        return false;                                            \
+    } else {                                   \
+        (var) = value;                         \
+        (trace) = 1;                           \
+    } } \
+
     for(EGLint i = 0; attrib_list[i] != EGL_NONE; i += 2) {
         EGLint attr_value = attrib_list[i + 1];
         switch (attrib_list[i]) {
             case EGL_CONTEXT_MAJOR_VERSION: major = attr_value; break;
             case EGL_CONTEXT_MINOR_VERSION: minor = attr_value; break;
-            case EGL_CONTEXT_OPENGL_FORWARD_COMPATIBLE: fc = attr_value; break;
             case EGL_CONTEXT_OPENGL_PROFILE_MASK: profile = attr_value; break;
-            case EGL_CONTEXT_OPENGL_DEBUG: attrs->debug = attr_value; break;
-            case EGL_CONTEXT_OPENGL_ROBUST_ACCESS: attrs->robust = attr_value; break;
+            case EGL_CONTEXT_FLAGS_KHR:
+                if((attr_value & ~all_context_flags) != 0) {
+                    printf("LTW: not creating context: illegal context flags %x\n", (int) attr_value);
+                    return false;
+                }
+                if(attr_value & EGL_CONTEXT_OPENGL_DEBUG_BIT_KHR) SET_NON_CONFLICTING(attrs->debug, debug_set, EGL_TRUE);
+                if(attr_value & EGL_CONTEXT_OPENGL_FORWARD_COMPATIBLE_BIT_KHR) SET_NON_CONFLICTING(fc, fc_set, EGL_TRUE);
+                if(attr_value & EGL_CONTEXT_OPENGL_ROBUST_ACCESS_BIT_KHR) SET_NON_CONFLICTING(attrs->robust, robust_set, EGL_TRUE);
+                break;
+            case EGL_CONTEXT_OPENGL_FORWARD_COMPATIBLE: SET_NON_CONFLICTING(fc, fc_set, attr_value); break;
+            case EGL_CONTEXT_OPENGL_DEBUG: SET_NON_CONFLICTING(attrs->debug, debug_set, attr_value); break;
+            case EGL_CONTEXT_OPENGL_ROBUST_ACCESS: SET_NON_CONFLICTING(attrs->robust, robust_set, attr_value); break;
             case EGL_CONTEXT_OPENGL_RESET_NOTIFICATION_STRATEGY: attrs->notif_strategy = attr_value; break;
             default:
                 printf("LTW: not creating context: unknown attrib %x\n", (int) attrib_list[i]);
@@ -286,7 +309,8 @@ EGLContext eglCreateContext(EGLDisplay dpy, EGLConfig config, EGLContext share_c
             .robust = EGL_FALSE
     };
 
-    get_context_host_attribs(attrib_list, &attrs);
+    if(!get_context_host_attribs(attrib_list, &attrs))
+        return EGL_NO_CONTEXT;
 
     EGLint last_unpopulated_id = 4;
     EGLint ltw_attribs[] = {
