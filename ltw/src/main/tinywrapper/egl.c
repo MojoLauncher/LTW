@@ -470,18 +470,20 @@ EGLBoolean eglGetConfigAttrib (EGLDisplay dpy, EGLConfig config, EGLint attr, EG
     return true;
 }
 
-EGLBoolean eglSwapBuffers(EGLDisplay dpy, EGLSurface surf) {
 #if defined(__aarch64__)
+__attribute__((naked)) EGLBoolean eglSwapBuffers(EGLDisplay dpy, EGLSurface surf) {
     __asm__ volatile (
             "adrp x16, host_eglSwapBuffers\n"
             "ldr x16, [x16, :lo12:host_eglSwapBuffers]\n"
             "br x16\n"
             );
 #elif defined(__x86_64__)
+__attribute__((naked)) EGLBoolean eglSwapBuffers(EGLDisplay dpy, EGLSurface surf) {
     __asm__ volatile (
             "jmp *host_eglSwapBuffers(%rip)\n"
             );
 #else
+EGLBoolean eglSwapBuffers(EGLDisplay dpy, EGLSurface surf) {
     return host_eglSwapBuffers(dpy, surf);
 #endif
 }
