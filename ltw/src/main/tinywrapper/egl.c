@@ -20,6 +20,7 @@ EGLBoolean (*host_eglBindAPI) (EGLenum api);
 EGLBoolean (*host_eglChooseConfig) (EGLDisplay dpy, EGLint const * attrib_list, EGLConfig * configs, EGLint config_size, EGLint * num_config);
 EGLBoolean (*host_eglGetConfigAttrib) (EGLDisplay dpy, EGLConfig config, EGLint attr, EGLint * value);
 EGLSurface (*host_eglCreateWindowSurface) (EGLDisplay dpy, EGLConfig config, EGLNativeWindowType win, const EGLint *attrib_list);
+EGLBoolean (*host_eglSwapBuffers) (EGLDisplay dpy, EGLSurface surf);
 
 void init_egl() {
     context_map = alloc_intmap();
@@ -33,6 +34,7 @@ void init_egl() {
     HOST_LOAD(eglChooseConfig);
     HOST_LOAD(eglGetConfigAttrib);
     HOST_LOAD(eglCreateWindowSurface);
+    HOST_LOAD(eglSwapBuffers);
 
 #undef HOST_LOAD
 }
@@ -466,6 +468,22 @@ EGLBoolean eglGetConfigAttrib (EGLDisplay dpy, EGLConfig config, EGLint attr, EG
             }
     }
     return true;
+}
+
+EGLBoolean eglSwapBuffers(EGLDisplay dpy, EGLSurface surf) {
+#if defined(__aarch64__)
+    __asm__ volatile (
+            "adrp x16, host_eglSwapBuffers\n"
+            "ldr x16, [x16, :lo12:host_eglSwapBuffers]\n"
+            "br x16\n"
+            );
+#elif defined(__x86_64__)
+    __asm__ volatile (
+            "jmp *host_eglSwapBuffers(%rip)\n"
+            );
+#else
+    return host_eglSwapBuffers(dpy, surf);
+#endif
 }
 
 #define EGL_WRAPPER(ret, name, params, args) \

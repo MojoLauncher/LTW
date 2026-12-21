@@ -12,7 +12,6 @@ EGL_WRAPPER(EGLBoolean, eglInitialize, (EGLDisplay dpy, EGLint *major, EGLint *m
 EGL_WRAPPER(EGLBoolean, eglQueryContext, (EGLDisplay dpy, EGLContext ctx, EGLint attribute, EGLint *value), (dpy, ctx, attribute, value))
 EGL_WRAPPER(const char *, eglQueryString, (EGLDisplay dpy, EGLint name), (dpy, name))
 EGL_WRAPPER(EGLBoolean, eglQuerySurface, (EGLDisplay dpy, EGLSurface surface, EGLint attribute, EGLint *value), (dpy, surface, attribute, value))
-EGL_WRAPPER(EGLBoolean, eglSwapBuffers, (EGLDisplay dpy, EGLSurface surface), (dpy, surface))
 EGL_WRAPPER(EGLBoolean, eglTerminate, (EGLDisplay dpy), (dpy))
 EGL_WRAPPER(EGLBoolean, eglWaitGL, (void), ())
 EGL_WRAPPER(EGLBoolean, eglWaitNative, (EGLint engine), (engine))
