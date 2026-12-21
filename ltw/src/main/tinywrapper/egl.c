@@ -20,6 +20,7 @@ EGLBoolean (*host_eglBindAPI) (EGLenum api);
 EGLBoolean (*host_eglChooseConfig) (EGLDisplay dpy, EGLint const * attrib_list, EGLConfig * configs, EGLint config_size, EGLint * num_config);
 EGLBoolean (*host_eglGetConfigAttrib) (EGLDisplay dpy, EGLConfig config, EGLint attr, EGLint * value);
 EGLSurface (*host_eglCreateWindowSurface) (EGLDisplay dpy, EGLConfig config, EGLNativeWindowType win, const EGLint *attrib_list);
+extern void config_host_swapbuffers(void*);
 
 void init_egl() {
     context_map = alloc_intmap();
@@ -33,6 +34,7 @@ void init_egl() {
     HOST_LOAD(eglChooseConfig);
     HOST_LOAD(eglGetConfigAttrib);
     HOST_LOAD(eglCreateWindowSurface);
+    config_host_swapbuffers(host_eglGetProcAddress("eglSwapBuffers"));
 
 #undef HOST_LOAD
 }
