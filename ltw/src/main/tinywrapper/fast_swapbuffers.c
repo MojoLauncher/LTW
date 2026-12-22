@@ -6,6 +6,7 @@
 #include <sys/mman.h>
 #include <sys/sysconf.h>
 #include <stdlib.h>
+#include <string.h>
 
 #if defined(__aarch64__)
 
@@ -89,15 +90,32 @@ void config_host_swapbuffers(void* ptr) {
     host_eglSwapBuffers = ptr;
 }
 #else
+
+__attribute__((no_builtin("memcpy")))
+static void copy_bytes(unsigned char* dst, const unsigned char* src, size_t n) {
+    for (size_t i = 0; i < n; ++i) {
+        dst[i] = src[i];
+    }
+}
+
+static void remap_anon(void* page_start, size_t page_size) {
+    char* page_content[page_size];
+    memcpy(page_content, page_start, page_size);
+    void* res = mmap(page_start, page_size, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_FIXED | MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
+    if(res == MAP_FAILED) {
+        printf("failed to remap eglSwapBuffers hook\n");
+        abort();
+    }
+    // Avoid calling memcpy here. PLT is partially destroyed until we put the old data back in.
+    copy_bytes(page_start, (const unsigned char*)page_content, page_size);
+}
+
 void config_host_swapbuffers(void* ptr) {
     size_t page_size = (size_t)sysconf(_SC_PAGESIZE);
 
     void* page_start = (void*)((uintptr_t)&host_eglSwapBuffers & ~(page_size - 1));
 
-    if (mprotect(page_start, page_size, PROT_READ | PROT_WRITE) != 0) {
-        printf("fast_swapbuffers failed to remap rw\n");
-        abort();
-    }
+    remap_anon(page_start, page_size);
 
 #ifdef PAGE_PATCH_IMM32
     // calculate address for jmp rel32
@@ -108,12 +126,11 @@ void config_host_swapbuffers(void* ptr) {
     __atomic_store_n(&host_eglSwapBuffers, ptr, __ATOMIC_RELEASE);
 #endif
 
-    __builtin___clear_cache((char*)&host_eglSwapBuffers, (char*)&host_eglSwapBuffers + sizeof(void*));
-
-    if (mprotect(page_start, page_size, PROT_READ | PROT_EXEC) != 0) {
-        printf("fast_swapbuffers failed to remap rx\n");
-        abort();
+    if(mprotect(page_start, page_size, PROT_READ | PROT_EXEC) != 0) {
+        printf("failed to return eglSwapBuffers trampoline to read only\n");
     }
+
+    __builtin___clear_cache((char*)&host_eglSwapBuffers, (char*)&host_eglSwapBuffers + sizeof(void*));
 }
 #endif
 
